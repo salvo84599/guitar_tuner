@@ -170,7 +170,7 @@ async function show() {
       parts.push([36, 28, 523, top - 28]);
       starts.forEach((x, k) => {
         const end = starts[k + 1] ?? 600, col = body.filter(i => i.x > x - 3 && i.x < end - 3);
-        if (col.length) parts.push([x - 6, top, Math.min(end - x, Math.max(200, ...col.map(i => i.x2 - x)) + 14), Math.max(...col.map(i => i.y)) - top + 10]);
+        if (col.length) parts.push([x - 6, top, Math.min(n > 1 ? starts[1] - starts[0] : 600, Math.max(200, ...col.map(i => i.x2 - x)) + 14), Math.max(...col.map(i => i.y)) - top + 10]);
       });
     } else parts.push([0, 0, page.view[2], H]);
     const css = $('sheet').clientWidth, dpr = Math.min(3, devicePixelRatio || 1), out = [];
