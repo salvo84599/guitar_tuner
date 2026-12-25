@@ -32,8 +32,9 @@ Status: ✅ live · 🟡 live, needs proof on real guitars · ⬜ planned
 | T5 | Let the player choose a string by tapping it on a drawing of the headstock | ✅ |
 | T6 | Say "That sounds like E4" when another string is plucked, never "Tighten" | 🟡 |
 | T7 | Play each string's note as a reference | ✅ |
-| T8 | Readable from a metre away | ⬜ |
-| T9 | Clear guidance for very slack strings | ⬜ |
+| T8 | Readable from a metre away | 🟡 |
+| T9 | Clear guidance for very slack strings | ✅ |
+| T10 | Confirm the whole guitar with one strum | 🟡 |
 
 ### Songs
 
@@ -46,10 +47,12 @@ Status: ✅ live · 🟡 live, needs proof on real guitars · ⬜ planned
 | S5 | Say whether a strummed chord is right, and what to fix | 🟡 |
 | S6 | Practise one chosen chord | ✅ |
 | S7 | Warn when the guitar is out of tune | 🟡 |
-| S8 | Follow the player through the song and scroll | 🟡 |
+| S8 | Follow the player through the song, scroll, and show how each chord sounded | 🟡 |
 | S9 | Favourites and recent songs | ⬜ |
-| S10 | Mark the problem string on the diagram | ⬜ |
-| S11 | Check a chord string by string | ⬜ |
+| S10 | Mark the problem string on the large diagram | 🟡 |
+| S11 | Check a chord string by string | 🟡 |
+| S12 | Write repeated sections out in full | ✅ |
+| S13 | Suggest the easiest key | ✅ |
 
 ### Calibrate
 
@@ -61,6 +64,8 @@ Status: ✅ live · 🟡 live, needs proof on real guitars · ⬜ planned
 | C4 | Show an honest before-and-after score | ✅ |
 | C5 | Keep learning from correct strums while practising | 🟡 |
 | C6 | Let the player save the recording, to help improve the software for everyone | ✅ |
+| C7 | Reuse what the tuner heard, so strings are not asked for twice | ✅ |
+| C8 | Back up and restore what was learned | ✅ |
 
 ### Everywhere
 
@@ -71,6 +76,7 @@ Status: ✅ live · 🟡 live, needs proof on real guitars · ⬜ planned
 | E3 | Offer the same guitars, with the same names, on every page | ✅ |
 | E4 | Everyday checks finish in under 10 seconds | ✅ |
 | E5 | Keep the microphone on between pages | ⬜ |
+| E6 | Say when a new version is ready | ✅ |
 
 ## Not planned
 

@@ -9,7 +9,7 @@ const GATE = 0.0015;                           // quietest sound that counts as 
 const SETTLE = 130;                            // ms ignored after each pluck, while the string is still sharp
 
 class PitchEngine {
-  constructor(rate, strings = []) { this.strings = strings; this.rate = rate; this.size = Math.ceil(rate * 0.16); this.half = new Float32Array(Math.ceil(rate * 0.04)); this.nsdf = new Float32Array(Math.ceil(rate / MIN_HZ) + 4); this.floor = 0.001; this.gate = GATE; this.reset(); }
+  constructor(rate, strings = []) { this.strings = strings; this.rate = rate; this.size = Math.ceil(rate * 0.16); this.half = new Float32Array(Math.ceil(rate * 0.04)); this.nsdf = new Float32Array(Math.ceil(rate / MIN_HZ) + 4); this.floor = 0.001; this.gate = GATE; this.max = MAX_HZ; this.reset(); }
   reset() { this.value = null; this.recent = []; this.levels = []; this.pluck = -1e9; this.last = 0; this.apart = 0; this.open = false; this.fresh = true; }
 
   /* x: the newest `size` samples. Returns steady Hz, or 0 when there is nothing new to show.
@@ -45,7 +45,7 @@ class PitchEngine {
       if (moved || share < 0.12) return 0;
     }
     const exact = this.fine(x, hz);
-    if (!exact || exact < MIN_HZ || exact > MAX_HZ) return 0;
+    if (!exact || exact < MIN_HZ || exact > this.max) return 0;
     const cents = 1200 * Math.log2(exact / 440);
     if (this.recent.length && Math.abs(cents - this.recent[this.recent.length - 1][1]) > 60) this.recent = [];
     this.recent.push([now, cents]);
@@ -70,8 +70,8 @@ class PitchEngine {
     const own = m => { const a = sum(steps(2 * m).filter(h => h % m).map(h => h * hz)); return a / (a + sum([m * hz, 2 * m * hz]) || 1); };
     // Humming strings can make a note look three or four times lower than it is. Undo that first,
     // whichever string was chosen: never say "tighten" because of the wrong note, that is how strings snap.
-    for (const m of [3, 4]) if (hz * m < MAX_HZ && own(m) < 0.25) { hz *= m; break; }
-    if (hz * 2 < MAX_HZ && (isString(hz * 2) || !isString(hz)) && own(2) < 0.12) hz *= 2;
+    for (const m of [3, 4]) if (hz * m < this.max && own(m) < 0.25) { hz *= m; break; }
+    if (hz * 2 < this.max && (isString(hz * 2) || !isString(hz)) && own(2) < 0.12) hz *= 2;
     if (strings.length && hz < 0.7 * Math.min(...strings)) return 0;
     const away = target ? Math.abs(1200 * Math.log2(hz / target)) : 9999;
     if (away < 600) return hz;                              // the chosen string, perhaps very slack
@@ -114,7 +114,7 @@ class PitchEngine {
     const p = peaks.find(k => nsdf[k] >= best * 0.92);
     const a = nsdf[p - 1], b = nsdf[p], c = nsdf[p + 1], d = a - 2 * b + c;
     const hz = rate / (p + (d ? (a - c) / (2 * d) : 0));
-    return hz >= MIN_HZ && hz <= MAX_HZ ? hz : 0;
+    return hz >= MIN_HZ && hz <= this.max ? hz : 0;
   }
 
   /* Compare the phase of each harmonic in two overlapping slices 40 ms apart. */

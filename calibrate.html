@@ -45,6 +45,7 @@ nav a[aria-current] { color: var(--ink); font-weight: 650; }
   <div id="level" hidden></div>
   <p id="error" role="alert"></p>
   <div id="buttons"></div>
+  <input id="restore" type="file" accept="application/json,.json" hidden>
 </main>
 <nav><a href="./">Tuner</a><a href="songs.html">Songs</a><a href="calibrate.html" aria-current="page">Calibrate</a></nav>
 <script type="module">
@@ -94,6 +95,21 @@ function diagram(name) {
 const loadProfile = () => { try { const p = JSON.parse(remember('sound-' + guitar.id)); return p?.v === 2 ? p : null;      // older ones could contain room noise
   } catch { return null; } };
 const saveProfile = p => remember('sound-' + guitar.id, JSON.stringify(p));
+
+/* An ordinary WAV sound file, with notes about what was played tucked inside it. */
+function saveWav(name, rate, pieces, notes) {
+  const size = pieces.reduce((t, p) => t + p.length, 0) * 2; let note = JSON.stringify(notes);
+  let text = new TextEncoder().encode(note); if (text.length % 2) text = new TextEncoder().encode(note + ' ');
+  const head = new DataView(new ArrayBuffer(44)), tail = new DataView(new ArrayBuffer(8)), put = (v, o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  put(head, 0, 'RIFF'); head.setUint32(4, 44 + size + text.length, true); put(head, 8, 'WAVEfmt '); head.setUint32(16, 16, true); head.setUint16(20, 1, true); head.setUint16(22, 1, true);
+  head.setUint32(24, rate, true); head.setUint32(28, rate * 2, true); head.setUint16(32, 2, true); head.setUint16(34, 16, true); put(head, 36, 'data'); head.setUint32(40, size, true);
+  put(tail, 0, 'note'); tail.setUint32(4, text.length, true);
+  saveFile(name, new Blob([head, ...pieces, tail, text], { type: 'audio/wav' }));
+}
+function saveFile(name, blob) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
 
 
 /* ---------- Chord listener ----------
@@ -336,7 +352,7 @@ const GATE = 0.0015;                           // quietest sound that counts as 
 const SETTLE = 130;                            // ms ignored after each pluck, while the string is still sharp
 
 class PitchEngine {
-  constructor(rate, strings = []) { this.strings = strings; this.rate = rate; this.size = Math.ceil(rate * 0.16); this.half = new Float32Array(Math.ceil(rate * 0.04)); this.nsdf = new Float32Array(Math.ceil(rate / MIN_HZ) + 4); this.floor = 0.001; this.gate = GATE; this.reset(); }
+  constructor(rate, strings = []) { this.strings = strings; this.rate = rate; this.size = Math.ceil(rate * 0.16); this.half = new Float32Array(Math.ceil(rate * 0.04)); this.nsdf = new Float32Array(Math.ceil(rate / MIN_HZ) + 4); this.floor = 0.001; this.gate = GATE; this.max = MAX_HZ; this.reset(); }
   reset() { this.value = null; this.recent = []; this.levels = []; this.pluck = -1e9; this.last = 0; this.apart = 0; this.open = false; this.fresh = true; }
 
   /* x: the newest `size` samples. Returns steady Hz, or 0 when there is nothing new to show.
@@ -372,7 +388,7 @@ class PitchEngine {
       if (moved || share < 0.12) return 0;
     }
     const exact = this.fine(x, hz);
-    if (!exact || exact < MIN_HZ || exact > MAX_HZ) return 0;
+    if (!exact || exact < MIN_HZ || exact > this.max) return 0;
     const cents = 1200 * Math.log2(exact / 440);
     if (this.recent.length && Math.abs(cents - this.recent[this.recent.length - 1][1]) > 60) this.recent = [];
     this.recent.push([now, cents]);
@@ -397,8 +413,8 @@ class PitchEngine {
     const own = m => { const a = sum(steps(2 * m).filter(h => h % m).map(h => h * hz)); return a / (a + sum([m * hz, 2 * m * hz]) || 1); };
     // Humming strings can make a note look three or four times lower than it is. Undo that first,
     // whichever string was chosen: never say "tighten" because of the wrong note, that is how strings snap.
-    for (const m of [3, 4]) if (hz * m < MAX_HZ && own(m) < 0.25) { hz *= m; break; }
-    if (hz * 2 < MAX_HZ && (isString(hz * 2) || !isString(hz)) && own(2) < 0.12) hz *= 2;
+    for (const m of [3, 4]) if (hz * m < this.max && own(m) < 0.25) { hz *= m; break; }
+    if (hz * 2 < this.max && (isString(hz * 2) || !isString(hz)) && own(2) < 0.12) hz *= 2;
     if (strings.length && hz < 0.7 * Math.min(...strings)) return 0;
     const away = target ? Math.abs(1200 * Math.log2(hz / target)) : 9999;
     if (away < 600) return hz;                              // the chosen string, perhaps very slack
@@ -441,7 +457,7 @@ class PitchEngine {
     const p = peaks.find(k => nsdf[k] >= best * 0.92);
     const a = nsdf[p - 1], b = nsdf[p], c = nsdf[p + 1], d = a - 2 * b + c;
     const hz = rate / (p + (d ? (a - c) / (2 * d) : 0));
-    return hz >= MIN_HZ && hz <= MAX_HZ ? hz : 0;
+    return hz >= MIN_HZ && hz <= this.max ? hz : 0;
   }
 
   /* Compare the phase of each harmonic in two overlapping slices 40 ms apart. */
@@ -489,6 +505,7 @@ const dots = (n, of) => { $('dots').textContent = '●'.repeat(n) + '○'.repeat
 
 /* ---------- The steps ---------- */
 const COMMON = ['G', 'C', 'D', 'Em', 'Am'], MORE = ['E', 'A', 'Dm', 'F', 'A7', 'E7', 'D7', 'G7', 'B7', 'Bm'], EACH = 3;
+let known = [], hot = 0;
 let mic = null, starting = false, steps = [], step = 0, clips = [], strums = [], room = 0, listener = null, tuner = null, profile = null, asked = false;
 
 function home() {
@@ -499,8 +516,23 @@ function home() {
   profile = loadProfile();
   const known = Object.entries(profile?.chords || {});
   screen('Teach it your guitar', known.length ? `It has learned ${known.length} chord${known.length === 1 ? '' : 's'} from ${known.reduce((n, [, c]) => n + c.n, 0)} strums. More strums make it better.` : 'A minute or two of playing. It learns your guitar, your phone and your room. Tune first, and find a quiet moment.', pick,
-    [['Start', () => begin(COMMON, true), true], ...(known.length ? [['Teach more chords', () => begin(MORE, false)], ['Forget everything', forget]] : [])]);
+    [['Start', () => begin(COMMON, true), true], ...(known.length ? [['Teach more chords', () => begin(MORE, false)], ['Forget everything', forget]] : []), ['Back up', backUp], ['Restore', () => $('restore').click()]]);
 }
+/* Everything learned and chosen, in one small file. The songbook PDF isn't included. */
+function backUp() {
+  const all = {}; try { for (const k of Object.keys(localStorage)) all[k] = localStorage.getItem(k); } catch {}
+  saveFile('guitar-tuner-backup.json', new Blob([JSON.stringify({ app: 'guitar-tuner', saved: new Date().toISOString(), all })], { type: 'application/json' }));
+}
+$('restore').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  try {
+    const b = JSON.parse(await file.text());
+    if (b.app !== 'guitar-tuner') throw 0;
+    for (const [k, v] of Object.entries(b.all)) if (/^(sound-|key-|instrument$|textSize$|hideChords$)/.test(k) && typeof v === 'string') { if (k.startsWith('sound-')) JSON.parse(v); localStorage.setItem(k, v); }
+    useGuitar(GUITARS.find(g => g.id === remember('instrument')) || guitar); home(); $('more').textContent = 'Restored. Everything it had learned is back.';
+  } catch { $('error').textContent = 'That isn’t a backup from this app.'; }
+};
 function forget() {
   screen('Forget everything?', `This deletes what it learned about your ${guitar.label}, and the last recording.`, null, [['Forget', async () => { try { localStorage.removeItem('sound-' + guitar.id); } catch {} await store('readwrite', s => s.delete(guitar.id)).catch(() => {}); home(); }, true], ['Keep it', home]]);
 }
@@ -518,10 +550,13 @@ async function begin(chords, strings) {
     mic = { ctx, stream, source, analyser, data: new Float32Array(32768), floor: 0.001 };
     stream.getAudioTracks()[0].onended = home;
     navigator.wakeLock?.request('screen').then(w => { if (mic) mic.lock = w; else w.release(); }).catch(() => {});
-    clips = []; strums = []; step = 0; asked = false;
+    clips = []; strums = []; hot = 0; step = 0; asked = false;
     listener = new ChordListener(ctx.sampleRate, guitar.open, shapes);                   // theory only, for a fair before and after
     tuner = new PitchEngine(ctx.sampleRate, guitar.open.map(midiHz));
-    steps = [{ kind: 'quiet' }, ...(strings ? guitar.open.map((m, i) => ({ kind: 'string', i, hz: midiHz(m) })) : []), ...chords.map(name => ({ kind: 'chord', name, got: 0 }))];
+    // Tuned today? Then the strings have been heard already.
+    const heard = loadProfile()?.strings, fresh = heard && Date.now() - heard.when < 6 * 3600e3 && heard.peaks.length === guitar.open.length;
+    known = fresh ? heard.peaks : [];
+    steps = [{ kind: 'quiet' }, ...(strings && !fresh ? guitar.open.map((m, i) => ({ kind: 'string', i, hz: midiHz(m) })) : []), ...chords.map(name => ({ kind: 'chord', name, got: 0 }))];
     $('level').hidden = false;
     show(); mic.timer = setInterval(tick, 50);
   } catch (e) {
@@ -564,7 +599,7 @@ function tick() {
     return;
   }
   // A real pluck stands well above the room, and a strum is at least as loud as one string. Anything less is just noise.
-  const strings = steps.filter(q => q.peak).map(q => q.peak).sort((a, b) => a - b), least = Math.max(0.004, room * 2.2, s.kind === 'chord' && strings.length ? strings[strings.length >> 1] * 0.7 : 0);
+  const strings = [...known, ...steps.filter(q => q.peak).map(q => q.peak)].sort((a, b) => a - b), least = Math.max(0.004, room * 2.2, s.kind === 'chord' && strings.length ? strings[strings.length >> 1] * 0.7 : 0);
   if (!m.hit) { m.peak = 0; if (level > least && level > power(n - 2 * tenth, n - tenth) * 1.7) m.hit = now; else return; }
   const since = now - m.hit; m.peak = Math.max(m.peak, level);
   if (s.kind === 'string') {
@@ -580,6 +615,7 @@ function tick() {
   }
   if (since < 650) return;                                  // past the attack, when every string is ringing
   if (level < least * 0.5) { m.hit = 0; m.ready = now + 300; $('more').textContent = 'That was short or quiet. Let it ring'; return; }
+  if (x.some(v => Math.abs(v) > 0.95)) hot++;
   const h = listener.hear(x.subarray(n - listener.size), [s.name], s.name), clip = x.slice(n - Math.round(rate * 0.65));
   const accept = () => { strums.push({ name: s.name, heard: h.heard, level }); keep(s.name, clip); s.got++; if (s.got >= EACH) step++; show(); };
   m.hit = 0; m.ready = now + 500;
@@ -602,7 +638,7 @@ function learn(rate, strums, room) {
 }
 /* An older recording is still on this phone: learn from it again with today's software, leaving out anything that was only noise. */
 async function relearn() {
-  if (loadProfile()) return false;
+  if (Object.keys(loadProfile()?.chords || {}).length) return false;
   const old = await store('readonly', s => s.get(guitar.id)).catch(() => null);
   if (!old?.clips) return false;
   const l = new ChordListener(old.rate, guitar.open, shapes), real = c => Float32Array.from(c.pcm, v => v / 32768), end = x => { const t = x.subarray(x.length - Math.round(old.rate / 5)); return Math.sqrt(t.reduce((a, v) => a + v * v, 0) / t.length); };
@@ -622,6 +658,7 @@ function finish() {
   const list = el('ul', ''), li = t => list.append(el('li', t));
   li(`Your chords recognised: ${before} of ${strums.length} before, ${after} of ${strums.length} now`);
   li(room < 0.006 ? 'Your room is quiet' : 'It learned your room’s background noise and will ignore it');
+  if (hot > strums.length / 2) li('Your strums are very loud for this phone. Moving it a little further away will help');
   li('It keeps learning when you practise a chord in Songs');
   $('result').replaceChildren(list); $('result').hidden = false;
   screen(after > before ? 'It knows your guitar better' : after === before ? 'It has learned your guitar' : 'Learned, but not better yet', after >= before ? 'The tuner, chord check and follow along use this now.' : 'Try once more somewhere quieter, letting each strum ring.', null, [['Try a song', () => { location.href = 'songs.html'; }, true], ['Save the recording', () => save({ rate, guitar: guitar.id, clips })], ['Done', home]]);
@@ -634,17 +671,21 @@ const store = (type, work) => new Promise((ok, fail) => {
   open.onerror = () => fail(open.error);
   open.onsuccess = () => { const t = open.result.transaction('recordings', type), r = work(t.objectStore('recordings')); t.oncomplete = () => { open.result.close(); ok(r.result); }; t.onerror = t.onabort = () => { open.result.close(); fail(t.error); }; };
 });
-/* An ordinary WAV sound file, with the list of what was played tucked inside it. */
 function save({ rate, guitar: id, clips }) {
   let at = 0; const marks = clips.map(c => { const m = { label: c.label, start: at, length: c.pcm.length }; at += c.pcm.length; return m; });
-  let note = JSON.stringify({ guitar: id, rate, marks }); if (note.length % 2) note += ' ';
-  const text = new TextEncoder().encode(note), head = new DataView(new ArrayBuffer(44)), put = (o, s) => [...s].forEach((c, i) => head.setUint8(o + i, c.charCodeAt(0)));
-  const tail = new DataView(new ArrayBuffer(8)); [...'note'].forEach((c, i) => tail.setUint8(i, c.charCodeAt(0))); tail.setUint32(4, text.length, true);
-  put(0, 'RIFF'); head.setUint32(4, 36 + at * 2 + 8 + text.length, true); put(8, 'WAVEfmt '); head.setUint32(16, 16, true); head.setUint16(20, 1, true); head.setUint16(22, 1, true);
-  head.setUint32(24, rate, true); head.setUint32(28, rate * 2, true); head.setUint16(32, 2, true); head.setUint16(34, 16, true); put(36, 'data'); head.setUint32(40, at * 2, true);
-  const a = el('a', ''); a.href = URL.createObjectURL(new Blob([head, ...clips.map(c => c.pcm), tail, text], { type: 'audio/wav' })); a.download = `calibration-${id}.wav`; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  saveWav(`calibration-${id}.wav`, rate, clips.map(c => c.pcm), { guitar: id, rate, marks });
 }
+/* Is a newer version online? Checked when the page opens or comes back into view. */
+{
+  const look = () => { if (!document.hidden) fetch('version.json', { cache: 'no-store' }).then(r => r.json()).then(v => {
+    if (v.version === '17fd5b4' || document.getElementById('newer')) return;
+    const b = document.createElement('button'); b.id = 'newer'; b.textContent = 'New version ready. Tap to refresh';
+    b.style.cssText = 'position:fixed;z-index:9;top:8px;left:50%;transform:translateX(-50%);min-height:44px;padding:0 20px;border:0;border-radius:99px;background:#12824a;color:#fff;font:600 15px system-ui,sans-serif;white-space:nowrap;box-shadow:0 4px 14px rgb(0 0 0/.25)';
+    b.onclick = () => location.reload(); document.body.append(b);
+  }).catch(() => {}); };
+  document.addEventListener('visibilitychange', look); look();
+}
+
 home();
 relearn().then(left => { if (left !== false && !mic) { home(); $('error').textContent = ''; $('more').textContent = `Learned again from your last recording${left ? `, leaving out ${left} that were only background noise` : ''}. More strums make it better.`; } });
 navigator.serviceWorker?.register('sw.js').catch(() => {});

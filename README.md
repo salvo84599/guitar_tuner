@@ -7,7 +7,7 @@ A free tuner, songbook and chord coach that runs in a phone's web browser. No ap
 | Page | What it does |
 |---|---|
 | **Tuner** | Guides you from the thickest string to the thinnest, with plain hints: "Tighten a little", "In tune ✓" |
-| **Songs** | Opens your own songbook PDF as large text with chord diagrams. Changes key, checks your chords and follows along as you play |
+| **Songs** | Opens your own songbook PDF as large text with chord diagrams. Changes key, follows along as you play and shows how each chord sounded |
 | **Calibrate** | Learns how your guitar, phone and room sound, so the other two pages get more reliable |
 
 Supported guitars: Yamaha GL1 guitalele, standard guitar, Loog Mini, and 4-string toy guitars tuned G C E A or D G B E.
@@ -27,9 +27,9 @@ After the first visit it also works without internet.
 |---|---|
 | The microphone is blocked | Allow it for this site in the browser's settings. It never works when a page is opened as a downloaded file |
 | The Stop button doesn't fill with green as you play | No sound is reaching the page. Close other apps that use the microphone |
-| Chords are misheard | Tune first, then calibrate. In Songs, tap a chord to practise it. If it was wrong about you, tap **I played it right** |
-| Follow along is in the wrong place | Tap the chord you're on in the words |
-| You see an old version | Close the tab completely and open it again |
+| Chords are misheard | Tune first, then calibrate. In Songs, tap a chord to practise it, and try **String by string**. If it was wrong about you, tap **I played it right** |
+| Play is in the wrong place | Tap the chord you're on in the words |
+| You see an old version | Tap **New version ready**, or close the tab completely and open it again |
 
 ## Privacy
 

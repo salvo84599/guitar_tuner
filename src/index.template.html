@@ -49,6 +49,14 @@ nav a[aria-current] { color: var(--ink); font-weight: 650; }
 #error { color: #a3301f; font-size: 15px; margin: 0 0 8px; }
 #error:empty { display: none; }
 
+/* While listening, everything needed is large enough to read with the phone on a table. */
+.listening #note { font-size: 128px; }
+.listening #hint { font-size: 36px; line-height: 1.2; }
+.listening #bar { height: 22px; border-radius: 11px; margin: 18px 0; }
+.listening #zone { border-radius: 11px; }
+.listening #dot { width: 44px; height: 44px; margin-left: -22px; top: -11px; }
+.listening #cents { font-size: 19px; min-height: 26px; }
+
 svg { flex: 1; min-height: 0; width: 100%; display: block; overflow: visible; }
 .peg { cursor: pointer; outline: none; }
 .peg .label { fill: var(--quiet); }
@@ -165,6 +173,7 @@ function drawInstrument(it) {
 
 /* ---------- State ---------- */
 let mode = 'auto', selected = 0;               // mode: auto | string
+let peakNow = 0;
 let guided = false, free = false;              // guided: moves to the next string by itself. free: the player asked for any string
 const done = new Set();                        // strings that have settled in tune
 let ctx, stream, nodes = [], analyser, samples, frameId, starting = false, resumeOnShow = false, wakeLock;
@@ -200,6 +209,7 @@ function mark(index, isDone) {
   if (index < 0 || done.has(index) === isDone) return;
   isDone ? done.add(index) : done.delete(index);
   pegEls[index].classList.toggle('done', isDone);
+  if (isDone) learnFromTuning(index);
   if (isDone && guided && index === selected) setTimeout(() => { if (guided && stream && selected === index) nextString(); }, 1100);
 }
 /* Guided tuning: thickest to thinnest, skipping strings that are already done. */
@@ -215,14 +225,53 @@ function nextString() {
     const i = (selected + k) % STRINGS.length;
     if (!done.has(i)) { setMode('string', i); return; }
   }
-  guided = false; setMode('auto');
+  guided = false; listenForStrum();
 }
+
+/* Tightening one string can shift the others, so finish with one strum of all of them. */
+let strumAt = 0, chordEar = null;
+function listenForStrum() {
+  strumAt = 0; setMode('strum');
+  const open = STRINGS.map(s => Math.round(69 + 12 * Math.log2(s.hz / 440)));
+  chordEar = new ChordListener(ctx.sampleRate, open, { open: open.map(() => 0) });
+}
+function strumTick(now) {
+  const n = samples.length, tenth = Math.round(ctx.sampleRate / 10), power = (a, b) => { let t = 0; for (let i = a; i < b; i++) t += samples[i] * samples[i]; return Math.sqrt(t / (b - a)); };
+  const level = power(n - tenth, n), least = Math.max(engine.gate * 3, (peaks.length ? Math.max(...peaks) : 0) * 0.8);
+  if (!strumAt) { if (now > movedOn + 900 && level > least && level > power(n - 2 * tenth, n - tenth) * 1.7) strumAt = now; return; }
+  if (now - strumAt < 700) return;
+  strumAt = 0; movedOn = now;
+  const h = chordEar.hear(samples, []);
+  if (!h.name) { setText('hint', 'Once more'); setText('cents', 'Strum all the strings, open'); return; }
+  const off = (h.tuning || []).filter(t => Math.abs(t.cents) > 13).sort((a, b) => Math.abs(b.cents) - Math.abs(a.cents))[0];
+  if (!off) { setMode('auto'); movedOn = performance.now(); setText('hint', 'All in tune ✓'); setText('cents', 'Ready to play'); return; }
+  mark(off.string, false);
+  setText('hint', 'One has shifted'); setText('cents', stringLabel(off.string));
+  setTimeout(() => { if (stream && mode === 'strum') { guided = true; movedOn = performance.now(); setMode('string', off.string); } }, 1300);
+}
+
+/* The tuner hears the room and every string, so Calibrate doesn't have to ask for them again. */
+const peaks = [], roomLevels = [];
+function learnFromTuning(i) {
+  peaks[i] = Math.max(0, ...engine.levels.map(l => l[1]), peakNow);
+  if (roomLevels.length < 20) return;
+  try {
+    const key = 'sound-' + $('instrument').value, old = JSON.parse(localStorage.getItem(key)), p = old?.v === 2 ? old : Profile.empty();
+    const room = [...roomLevels].sort((a, b) => a - b)[Math.floor(roomLevels.length * 0.9)];
+    p.room = +room.toFixed(5); p.gate = +Math.min(0.006, Math.max(0.0008, room * 0.4)).toFixed(5);
+    if (peaks.filter(v => v > 0).length === STRINGS.length) p.strings = { when: Date.now(), peaks: peaks.map(v => +v.toFixed(4)) };
+    localStorage.setItem(key, JSON.stringify(p));
+  } catch {}
+}
+/* Strings are counted the usual way: 1 is the thinnest. */
+function stringLabel(i) { const n = STRINGS.length, k = n - i; return `String ${k}${k === 1 ? ', the thinnest' : k === n && $('instrument').value !== 'toy-uke' ? ', the thickest' : ''}`; }
 const allDone = () => done.size === STRINGS.length;
 function showIdle() {
   const s = STRINGS[selected];
   setClass('');
   setNote(mode === 'string' ? s.name : '–');
-  setText('cents', !stream ? '' : mode === 'auto' ? (allDone() ? 'Ready to play' : 'or tap one to choose it') : guided ? `String ${selected + 1} of ${STRINGS.length}, thickest first` : '');
+  if (mode === 'strum') { setText('hint', 'Now strum them all'); setText('cents', 'Open strings, to check none has shifted'); highlight(-1); return; }
+  setText('cents', !stream ? '' : mode === 'auto' ? (allDone() ? 'Ready to play' : 'or tap one to choose it') : stringLabel(selected));
   setText('hint', !stream ? 'Tap a string to hear it' : allDone() ? 'All in tune ✓' :
     mode === 'string' ? `Pluck ${s.name}` : 'Pluck any string');
   highlight(mode === 'string' ? selected : -1);
@@ -238,11 +287,11 @@ function showPitch(cents, target, now) {
   setClass(good ? 'good' : 'off');
   setNote(target.name);
   place(cents);
-  setText('hint', good ? 'In tune ✓' : (cents < 0 ? 'Tighten' : 'Loosen') + (size < 20 ? ' a little' : '') + (cents < 0 ? ' ↑' : ' ↓'));
+  setText('hint', good ? 'In tune ✓' : size > 100 ? (cents < 0 ? 'Keep tightening ↑' : 'Keep loosening ↓') : (cents < 0 ? 'Tighten' : 'Loosen') + (size < 20 ? ' a little' : '') + (cents < 0 ? ' ↑' : ' ↓'));
   if (now - lastText > 250) {                   // slow enough to read
     lastText = now;
     const c = Math.round(size);
-    setText('cents', c === 0 ? 'Spot on' : `${c} cent${c === 1 ? '' : 's'} ${cents < 0 ? 'flat' : 'sharp'}`);
+    setText('cents', c > 100 ? `${Math.round(c / 100)} note${c < 150 ? '' : 's'} to go` : c === 0 ? 'Spot on' : `${c} cent${c === 1 ? '' : 's'} ${cents < 0 ? 'flat' : 'sharp'}`);
   }
   highlight(index, good);
   goodSince = good ? goodSince || now : 0;
@@ -251,7 +300,8 @@ function showPitch(cents, target, now) {
   if (offSince && now - offSince > 400) mark(index, false);
 }
 
-ENGINE
+CHORDENGINE
+TUNERENGINE
 const centsBetween = (hz, ref) => 1200 * Math.log2(hz / ref);
 const nearestString = hz => STRINGS.reduce((a, b) => Math.abs(centsBetween(hz, b.hz)) < Math.abs(centsBetween(hz, a.hz)) ? b : a);
 function track(hz, now) {
@@ -313,6 +363,8 @@ function loop() {
   $('mic').style.setProperty('--level', Math.min(1, Math.max(0, 1 + Math.log10(level + 1e-6) / 3.2)).toFixed(2));
   if (level > 0) lastSound = now;
   else if (now - lastSound > 1500) return noSound();
+  if (mode === 'strum') return strumTick(now);
+  if (engine.open) peakNow = Math.max(peakNow * 0.995, level); else if (lastSound && now - (lastHeard || 0) > 1500) { roomLevels.push(level); if (roomLevels.length > 150) roomLevels.shift(); }
   const hz = engine.feed(samples.subarray(samples.length - engine.size), now, mode === 'string' ? STRINGS[selected].hz : 0);
   if (hz && engine.pluck > movedOn) { movedOn = 0; return track(hz, now); }
   if (movedOn) return;
@@ -346,14 +398,14 @@ async function startMic(automatic = false) {
     hp.type = 'highpass'; hp.frequency.value = 50;     // rumble
     lp.type = 'lowpass'; lp.frequency.value = 1800;    // hiss
     analyser = ctx.createAnalyser();
-    analyser.fftSize = 2 ** Math.ceil(Math.log2(ctx.sampleRate * 0.16));
+    analyser.fftSize = 2 ** Math.ceil(Math.log2(ctx.sampleRate * 0.3));
     samples = new Float32Array(analyser.fftSize);
     engine = new PitchEngine(ctx.sampleRate, STRINGS.map(s => s.hz));
     try { const learned = JSON.parse(localStorage.getItem('sound-' + $('instrument').value)); if (learned?.v === 2) engine.gate = learned.gate; } catch {}   // set by calibration
     source.connect(hp).connect(lp).connect(analyser);
     nodes = [source, hp, lp, analyser];
     stream.getAudioTracks()[0].onended = () => { stopMic(); $('error').textContent = 'The microphone was disconnected. Start it again to carry on.'; };
-    $('mic').textContent = 'Stop'; $('mic').className = 'quiet';
+    $('mic').textContent = 'Stop'; $('mic').className = 'quiet'; document.body.classList.add('listening');
     navigator.wakeLock?.request('screen').then(w => { if (stream) wakeLock = w; else w.release(); }).catch(() => {});
     if (mode === 'auto' && !free && !allDone()) guide(); else setMode(mode);
     frameId = requestAnimationFrame(loop);
@@ -372,7 +424,7 @@ function stopMic() {
   stream = null; nodes = [];
   wakeLock?.release().catch(() => {}); wakeLock = null;
   session('playback');
-  $('mic').textContent = 'Start Microphone'; $('mic').className = '';
+  $('mic').textContent = 'Start Microphone'; $('mic').className = ''; document.body.classList.remove('listening');
   resetTracking(); if (!tone) showIdle();
 }
 
@@ -421,12 +473,12 @@ function setMode(next, index = selected) {
   mode = next; selected = index;
   $('hear').hidden = mode !== 'string';
   $('auto').hidden = mode !== 'string' && !stream;
-  $('auto').textContent = mode === 'string' ? 'Any string' : 'Guide me';
+  $('auto').textContent = mode === 'string' ? 'Any string' : mode === 'strum' ? 'Skip' : 'Guide me';
   $('hear').textContent = `Hear ${STRINGS[selected].name}`;
   resetTracking(); showIdle();
 }
 function chooseString(i) { guided = false; movedOn = 0; setMode('string', i); if (!stream) playTone(i); }
-$('auto').onclick = () => { if (mode === 'string') { guided = false; free = true; movedOn = 0; setMode('auto'); } else guide(); };
+$('auto').onclick = () => { if (mode === 'strum') setMode('auto'); else if (mode === 'string') { guided = false; free = true; movedOn = 0; setMode('auto'); } else guide(); };
 $('hear').onclick = () => playTone(selected);
 $('mic').onclick = () => stream ? stopMic() : startMic();
 document.addEventListener('pointerdown', () => { if (stream) audio(); });
@@ -453,6 +505,7 @@ $('instrument').onchange = e => {
 let saved = null;
 try { saved = localStorage.getItem('instrument'); } catch {}
 setInstrument(saved);
+VERSIONCHECK
 // The Songs page links here with the string that needs tuning.
 const wanted = +(location.hash.match(/^#string-(\d)$/)?.[1] || 0) - 1;
 if (STRINGS[wanted]) setMode('string', wanted);

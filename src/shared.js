@@ -43,3 +43,18 @@ const loadProfile = () => { try { const p = JSON.parse(remember('sound-' + guita
   } catch { return null; } };
 const saveProfile = p => remember('sound-' + guitar.id, JSON.stringify(p));
 
+/* An ordinary WAV sound file, with notes about what was played tucked inside it. */
+function saveWav(name, rate, pieces, notes) {
+  const size = pieces.reduce((t, p) => t + p.length, 0) * 2; let note = JSON.stringify(notes);
+  let text = new TextEncoder().encode(note); if (text.length % 2) text = new TextEncoder().encode(note + ' ');
+  const head = new DataView(new ArrayBuffer(44)), tail = new DataView(new ArrayBuffer(8)), put = (v, o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  put(head, 0, 'RIFF'); head.setUint32(4, 44 + size + text.length, true); put(head, 8, 'WAVEfmt '); head.setUint32(16, 16, true); head.setUint16(20, 1, true); head.setUint16(22, 1, true);
+  head.setUint32(24, rate, true); head.setUint32(28, rate * 2, true); head.setUint16(32, 2, true); head.setUint16(34, 16, true); put(head, 36, 'data'); head.setUint32(40, size, true);
+  put(tail, 0, 'note'); tail.setUint32(4, text.length, true);
+  saveFile(name, new Blob([head, ...pieces, tail, text], { type: 'audio/wav' }));
+}
+function saveFile(name, blob) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+

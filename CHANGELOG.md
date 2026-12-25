@@ -2,6 +2,28 @@
 
 Newest first. All dates are 2026.
 
+## 25 December, 15:45: Play
+
+**Added**
+- One **Play** button follows you through the song, colours each chord by how it sounded, and sums up at the end.
+- Repeats such as "Chorus again" are written out in full.
+- Tap any chord to practise it on a large diagram, all together or **String by string**.
+- **Use the easiest key**, with the capo position that matches the original.
+- The tuner ends with one strum of all strings, to catch any that shifted.
+- "Keep tightening, 2 notes to go" for very loose strings.
+- 30-second recording of real playing, saved only if you choose.
+- Back up and restore everything the app has learned.
+- A notice when a new version is ready, and a tip when strums are too loud for the phone.
+
+**Changed**
+- Words come first in Songs. Guitar, text size and key moved into Settings.
+- The tuner's note and hint are much larger while listening.
+- Strings are numbered from the thinnest on every page.
+- Calibrate skips the strings if you tuned with the app in the last six hours.
+
+**Removed**
+- "Check my chords" and "Follow along" as separate buttons.
+
 ## 25 December, 15:00: First lessons from a real guitar
 
 **Changed**
