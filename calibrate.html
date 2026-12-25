@@ -91,6 +91,16 @@ function diagram(name) {
   return t.content.firstChild;
 }
 
+/* Strings are counted the usual way: 1 is the thinnest. */
+const stringName = s => { const n = guitar.open.length, k = n - s; return `String ${k}${k === 1 ? ' (thinnest)' : k === n && guitar.id !== 'toy-uke' ? ' (thickest)' : ''}`; };
+function advice(p) {
+  if (p.string < 0) return 'One note sounds wrong. Check your fingers';
+  const s = stringName(p.string);
+  return p.kind === 'quiet' ? `${s} isn’t ringing` : p.kind === 'open' ? `${s} isn’t pressed down` : p.kind === 'fret' ? `${s} is one fret too ${p.by > 0 ? 'high' : 'low'}` : p.kind === 'tune' ? `${s} is out of tune` : `Don’t play s${s.slice(1)}`;
+}
+/* Problems that mean a finger is in the wrong place, so this strum must not be learned from. */
+const misplaced = h => [...h.problems, ...(h.why || [])].filter(p => p.kind === 'fret' || p.kind === 'open');
+
 /* ---------- What calibration has learned, per guitar ---------- */
 const loadProfile = () => {
   try {
@@ -215,7 +225,7 @@ class ChordListener {
       const aim = ranked.find(r => r.c.name === target), same = String(aim.c.frets) === String(top.c.frets);
       if (top.fit < this.enough) return { name: null, fit: top.fit, problems: [], heard };
       if (same) return { name: target, fit: aim.fit, heard, ...this.check(aim.c, sound) };
-      if (aim.fit < top.fit - 0.16) return { name: top.c.name, fit: top.fit, problems: [], missed: true, heard };
+      if (aim.fit < top.fit - 0.16) return { name: top.c.name, fit: top.fit, problems: [], missed: true, heard, why: this.check(aim.c, sound).problems };
       const { problems, tuning } = this.check(aim.c, sound);
       return { name: target, fit: aim.fit, problems: problems.length ? problems : [{ string: -1, kind: 'wrong' }], tuning, heard };
     }
@@ -256,15 +266,21 @@ class ChordListener {
       if (at(o) > usual * 0.45) problems.push({ string: s, kind: chord.frets[s] < 0 ? 'extra' : 'open' });
     }
     // A strong note that isn't in the chord at all, whichever string it comes from.
-    if (!problems.some(p => p.kind !== 'quiet')) {
+    {
+      const already = problems.some(p => p.kind !== 'quiet');
       const classes = new Set(chord.sounding.map(n => n % 12));
       for (let m = this.open[0]; m <= this.open[this.open.length - 1] + 7; m++) {
         if (midiHz(m) < 105 || classes.has(m % 12) || chord.sounding.some(n => PARTIALS.includes(m - n))) continue;
-        if (at(m) > usual * 0.6 && at(m) > at(m - 1) && at(m) > at(m + 1)) { problems.push({ string: -1, kind: 'wrong' }); break; }
+        if (at(m) > usual * 0.6 && at(m) > at(m - 1) && at(m) > at(m + 1)) {
+          // One fret away from where one finger should be, with the right note missing: that finger is on the wrong fret.
+          const slips = chord.notes.map((n, s) => ({ s, by: m - n, n })).filter(q => q.n !== null && chord.frets[q.s] > 0 && Math.abs(q.by) === 1 && at(q.n) < at(m) * 0.4);
+          if (slips.length === 1) { problems.unshift({ string: slips[0].s, kind: 'fret', by: slips[0].by }); break; }
+          if (!already) { problems.push({ string: -1, kind: 'wrong' }); break; }
+        }
       }
     }
     // A string that rings open is also missing its fretted note: say it once.
-    return { tuning, problems: problems.filter(p => p.kind !== 'quiet' || !problems.some(q => q.string === p.string && q.kind === 'open')) };
+    return { tuning, problems: problems.filter(p => !['quiet', 'tune'].includes(p.kind) || !problems.some(q => q.string === p.string && ['open', 'fret'].includes(q.kind))) };
   }
 }
 /* Follows a song by probability. Every chord in the song is a place the player might be. Each moment of sound makes
@@ -302,7 +318,7 @@ class ChordFollower {
 
 /* What calibration learns. Kept on the phone, one per guitar, and small: numbers only, no sound. */
 const Profile = {
-  empty: () => ({ v: 2, room: 0, loud: 0, chords: {}, tone: null, enough: 0.5 }),
+  empty: () => ({ v: 2, clean: true, room: 0, loud: 0, chords: {}, tone: null, enough: 0.5 }),
   /* Adds one real strum. Recent strums count more, so it keeps up with new strings or a new room. */
   add(profile, name, heard) {
     const c = profile.chords[name] ??= { n: 0, mean: Array(heard.length).fill(0) }, k = Math.min(c.n, 11);
@@ -628,9 +644,12 @@ function tick() {
   const h = listener.hear(x.subarray(n - listener.size), [s.name], s.name), clip = x.slice(n - Math.round(rate * 0.65));
   const accept = () => { strums.push({ name: s.name, heard: h.heard, level }); keep(s.name, clip); s.got++; if (s.got >= EACH) step++; show(); };
   m.hit = 0; m.ready = now + 500;
-  if (h.name === s.name) return accept();
+  const slips = misplaced(h);
+  if (h.name === s.name && !slips.length && !h.problems.some(p => p.kind === 'wrong')) return accept();
   asked = true;
-  screen(h.name ? `That sounded like ${h.name}` : 'That wasn’t clear', `Did you play ${s.name}?`, diagram(s.name), [['Try again', show, true], [`Yes, it was ${s.name}`, accept]]);
+  // A finger in the wrong place is never learned, or the app would think that is how this chord sounds.
+  if (slips.length) return screen(`Not quite ${s.name}`, slips.slice(0, 2).map(advice).join('. '), diagram(s.name), [['Try again', show, true], ['Skip this one', () => { s.got++; if (s.got >= EACH) step++; show(); }]]);
+  screen(h.name && h.name !== s.name ? `That sounded like ${h.name}` : 'That wasn’t clear', `Did you play ${s.name}?`, diagram(s.name), [['Try again', show, true], [`Yes, it was ${s.name}`, accept]]);
 }
 
 /* ---------- Learning, and an honest score ---------- */
@@ -641,20 +660,23 @@ function learn(rate, strums, room) {
   // Each strum is judged by a version that has not heard it, so it can't score well just by remembering.
   const after = strums.filter(s => same(best(new ChordListener(rate, guitar.open, shapes, build(strums.filter(o => o !== s))), s.heard), s.name)).length;
   const p = build(strums), levels = strums.map(s => s.level).sort((a, b) => a - b);
-  p.room = +room.toFixed(5); p.loud = +levels[levels.length >> 1].toFixed(5); p.gate = +Math.min(0.006, Math.max(0.0008, room * 0.4)).toFixed(5);
+  p.room = +room.toFixed(5); p.loud = +levels[levels.length >> 1].toFixed(5); p.gate = +Math.min(0.006, Math.max(0.0008, room * 0.4)).toFixed(5); p.clean = true;
   saveProfile(p);
   return { before, after };
 }
 /* An older recording is still on this phone: learn from it again with today's software, leaving out anything that was only noise. */
 async function relearn() {
-  if (Object.keys(loadProfile()?.chords || {}).length) return false;
+  const had = loadProfile();
+  if (had?.clean && Object.keys(had.chords).length) return false;
   const old = await store('readonly', s => s.get(guitar.id)).catch(() => null);
   if (!old?.clips) return false;
+  const right = h => !h.missed && !misplaced(h).length && !h.problems.some(p => p.kind === 'wrong');
   const l = new ChordListener(old.rate, guitar.open, shapes), real = c => Float32Array.from(c.pcm, v => v / 32768), end = x => { const t = x.subarray(x.length - Math.round(old.rate / 5)); return Math.sqrt(t.reduce((a, v) => a + v * v, 0) / t.length); };
   const quiet = old.clips.find(c => c.label === 'room'), all = old.clips.filter(c => shapes[c.label]).map(c => { const x = real(c); return { name: c.label, x, level: end(x) }; });
   if (quiet) { const x = real(quiet); for (let i = 0; i + l.size <= x.length; i += l.size / 2) l.learnNoise(x.subarray(i, i + l.size)); }
-  const loudest = Math.max(...all.map(a => a.level)), good = all.filter(a => a.level > loudest * 0.2).map(a => ({ ...a, heard: l.listen(a.x).heard }));
+  const loudest = Math.max(...all.map(a => a.level)), good = all.filter(a => a.level > loudest * 0.2 && right(l.hear(a.x.subarray(a.x.length - l.size), [a.name], a.name))).map(a => ({ ...a, heard: l.listen(a.x).heard }));
   if (good.length < 3) return false;
+  if (had) saveProfile({ ...had, chords: {}, tone: null });     // earlier versions could learn from a misplaced finger
   learn(old.rate, good, quiet ? end(real(quiet)) : 0.003);
   return all.length - good.length;
 }
@@ -687,7 +709,7 @@ function save({ rate, guitar: id, clips }) {
 /* Is a newer version online? Checked when the page opens or comes back into view. */
 {
   const look = () => { if (!document.hidden) fetch('version.json', { cache: 'no-store' }).then(r => r.json()).then(v => {
-    if (v.version === '93b7a4b' || document.getElementById('newer')) return;
+    if (v.version === '915e9df' || document.getElementById('newer')) return;
     const b = document.createElement('button'); b.id = 'newer'; b.textContent = 'New version ready. Tap to refresh';
     b.style.cssText = 'position:fixed;z-index:9;top:8px;left:50%;transform:translateX(-50%);min-height:44px;padding:0 20px;border:0;border-radius:99px;background:#12824a;color:#fff;font:600 15px system-ui,sans-serif;white-space:nowrap;box-shadow:0 4px 14px rgb(0 0 0/.25)';
     b.onclick = () => location.reload(); document.body.append(b);
@@ -696,7 +718,7 @@ function save({ rate, guitar: id, clips }) {
 }
 
 home();
-relearn().then(left => { if (left !== false && !mic) { home(); $('error').textContent = ''; $('more').textContent = `Learned again from your last recording${left ? `, leaving out ${left} that were only background noise` : ''}. More strums make it better.`; } });
+relearn().then(left => { if (left !== false && !mic) { home(); $('error').textContent = ''; $('more').textContent = `Learned again from your last recording${left ? `, leaving out ${left} that didn’t sound right` : ''}. More strums make it better.`; } });
 navigator.serviceWorker?.register('sw.js').catch(() => {});
 </script>
 </body>

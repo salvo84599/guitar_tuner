@@ -40,6 +40,12 @@ Thirty seconds of a real song showed that the tuner had saved a ringing string a
 
 **Lesson:** anything the app learns by itself needs a sanity check before it is trusted.
 
+## 8. A finger on the wrong string
+
+In a second real calibration, two of three C strums had the ring finger on the 4th string instead of the 5th. Calibrate accepted them, so it learned a wrong C. It now names the slip and refuses to learn from it. Both slips were caught, with no false alarms on the other 24 real strums.
+
+**Lesson:** when a strum doesn't match, the player may be the one who slipped. Say what was heard.
+
 ## Decisions worth remembering
 
 | Decision | Why |

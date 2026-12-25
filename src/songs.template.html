@@ -511,7 +511,9 @@ function tick() {
   if (votes.length < 2 && !sure) return;
   m.done = true;
   if (!h.name) { mark(null); say('Not sure', 'Strum once more, a bit slower'); return; }
-  if (h.missed) { mark(null); say(`Not ${target} yet`, `That sounds more like ${h.name}`); return; }
+  const slip = misplaced(h)[0];
+  if (slip) lastHeard = null;                                 // a finger is misplaced: nothing to learn here
+  if (h.missed) { mark(null); if (slip) markString(slip.string, false); say(`Not ${target} yet`, slip ? advice(slip) : `That sounds more like ${h.name}`); return; }
   noteTuning(h.tuning || []);
   // Only complain about something heard every time.
   const problems = h.problems.filter(p => votes.every(v => v.problems.some(q => q.string === p.string && q.kind === p.kind))), state = problems.length ? 'almost' : 'right';
@@ -519,13 +521,6 @@ function tick() {
   mark(target, state); clearMarks();
   for (const p of problems) if (p.string >= 0) markString(p.string, false);
   say(problems.length ? `${target}: almost` : `${target} ✓`, problems.length ? advice(problems[0]) : 'Sounds right', state);
-}
-/* Strings are counted the usual way: 1 is the thinnest. */
-const stringName = s => { const n = guitar.open.length, k = n - s; return `String ${k}${k === 1 ? ' (thinnest)' : k === n && guitar.id !== 'toy-uke' ? ' (thickest)' : ''}`; };
-function advice(p) {
-  if (p.string < 0) return 'One note sounds wrong. Check your fingers';
-  const s = stringName(p.string);
-  return p.kind === 'quiet' ? `${s} isn’t ringing` : p.kind === 'open' ? `${s} isn’t pressed down` : p.kind === 'tune' ? `${s} is out of tune` : `Don’t play s${s.slice(1)}`;
 }
 /* A guitar that is out of tune makes good chords sound wrong, so say so. Needs three strums that agree. */
 let tunings = {};

@@ -182,9 +182,12 @@ function tick() {
   const h = listener.hear(x.subarray(n - listener.size), [s.name], s.name), clip = x.slice(n - Math.round(rate * 0.65));
   const accept = () => { strums.push({ name: s.name, heard: h.heard, level }); keep(s.name, clip); s.got++; if (s.got >= EACH) step++; show(); };
   m.hit = 0; m.ready = now + 500;
-  if (h.name === s.name) return accept();
+  const slips = misplaced(h);
+  if (h.name === s.name && !slips.length && !h.problems.some(p => p.kind === 'wrong')) return accept();
   asked = true;
-  screen(h.name ? `That sounded like ${h.name}` : 'That wasn’t clear', `Did you play ${s.name}?`, diagram(s.name), [['Try again', show, true], [`Yes, it was ${s.name}`, accept]]);
+  // A finger in the wrong place is never learned, or the app would think that is how this chord sounds.
+  if (slips.length) return screen(`Not quite ${s.name}`, slips.slice(0, 2).map(advice).join('. '), diagram(s.name), [['Try again', show, true], ['Skip this one', () => { s.got++; if (s.got >= EACH) step++; show(); }]]);
+  screen(h.name && h.name !== s.name ? `That sounded like ${h.name}` : 'That wasn’t clear', `Did you play ${s.name}?`, diagram(s.name), [['Try again', show, true], [`Yes, it was ${s.name}`, accept]]);
 }
 
 /* ---------- Learning, and an honest score ---------- */
@@ -195,20 +198,23 @@ function learn(rate, strums, room) {
   // Each strum is judged by a version that has not heard it, so it can't score well just by remembering.
   const after = strums.filter(s => same(best(new ChordListener(rate, guitar.open, shapes, build(strums.filter(o => o !== s))), s.heard), s.name)).length;
   const p = build(strums), levels = strums.map(s => s.level).sort((a, b) => a - b);
-  p.room = +room.toFixed(5); p.loud = +levels[levels.length >> 1].toFixed(5); p.gate = +Math.min(0.006, Math.max(0.0008, room * 0.4)).toFixed(5);
+  p.room = +room.toFixed(5); p.loud = +levels[levels.length >> 1].toFixed(5); p.gate = +Math.min(0.006, Math.max(0.0008, room * 0.4)).toFixed(5); p.clean = true;
   saveProfile(p);
   return { before, after };
 }
 /* An older recording is still on this phone: learn from it again with today's software, leaving out anything that was only noise. */
 async function relearn() {
-  if (Object.keys(loadProfile()?.chords || {}).length) return false;
+  const had = loadProfile();
+  if (had?.clean && Object.keys(had.chords).length) return false;
   const old = await store('readonly', s => s.get(guitar.id)).catch(() => null);
   if (!old?.clips) return false;
+  const right = h => !h.missed && !misplaced(h).length && !h.problems.some(p => p.kind === 'wrong');
   const l = new ChordListener(old.rate, guitar.open, shapes), real = c => Float32Array.from(c.pcm, v => v / 32768), end = x => { const t = x.subarray(x.length - Math.round(old.rate / 5)); return Math.sqrt(t.reduce((a, v) => a + v * v, 0) / t.length); };
   const quiet = old.clips.find(c => c.label === 'room'), all = old.clips.filter(c => shapes[c.label]).map(c => { const x = real(c); return { name: c.label, x, level: end(x) }; });
   if (quiet) { const x = real(quiet); for (let i = 0; i + l.size <= x.length; i += l.size / 2) l.learnNoise(x.subarray(i, i + l.size)); }
-  const loudest = Math.max(...all.map(a => a.level)), good = all.filter(a => a.level > loudest * 0.2).map(a => ({ ...a, heard: l.listen(a.x).heard }));
+  const loudest = Math.max(...all.map(a => a.level)), good = all.filter(a => a.level > loudest * 0.2 && right(l.hear(a.x.subarray(a.x.length - l.size), [a.name], a.name))).map(a => ({ ...a, heard: l.listen(a.x).heard }));
   if (good.length < 3) return false;
+  if (had) saveProfile({ ...had, chords: {}, tone: null });     // earlier versions could learn from a misplaced finger
   learn(old.rate, good, quiet ? end(real(quiet)) : 0.003);
   return all.length - good.length;
 }
@@ -240,7 +246,7 @@ function save({ rate, guitar: id, clips }) {
 }
 VERSIONCHECK
 home();
-relearn().then(left => { if (left !== false && !mic) { home(); $('error').textContent = ''; $('more').textContent = `Learned again from your last recording${left ? `, leaving out ${left} that were only background noise` : ''}. More strums make it better.`; } });
+relearn().then(left => { if (left !== false && !mic) { home(); $('error').textContent = ''; $('more').textContent = `Learned again from your last recording${left ? `, leaving out ${left} that didn’t sound right` : ''}. More strums make it better.`; } });
 navigator.serviceWorker?.register('sw.js').catch(() => {});
 </script>
 </body>

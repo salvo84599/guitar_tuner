@@ -38,6 +38,16 @@ function diagram(name) {
   return t.content.firstChild;
 }
 
+/* Strings are counted the usual way: 1 is the thinnest. */
+const stringName = s => { const n = guitar.open.length, k = n - s; return `String ${k}${k === 1 ? ' (thinnest)' : k === n && guitar.id !== 'toy-uke' ? ' (thickest)' : ''}`; };
+function advice(p) {
+  if (p.string < 0) return 'One note sounds wrong. Check your fingers';
+  const s = stringName(p.string);
+  return p.kind === 'quiet' ? `${s} isn’t ringing` : p.kind === 'open' ? `${s} isn’t pressed down` : p.kind === 'fret' ? `${s} is one fret too ${p.by > 0 ? 'high' : 'low'}` : p.kind === 'tune' ? `${s} is out of tune` : `Don’t play s${s.slice(1)}`;
+}
+/* Problems that mean a finger is in the wrong place, so this strum must not be learned from. */
+const misplaced = h => [...h.problems, ...(h.why || [])].filter(p => p.kind === 'fret' || p.kind === 'open');
+
 /* ---------- What calibration has learned, per guitar ---------- */
 const loadProfile = () => {
   try {

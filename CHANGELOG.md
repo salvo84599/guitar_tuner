@@ -2,6 +2,14 @@
 
 Newest first. All dates are 2026.
 
+## 25 December, 15:40: Finger slips
+
+**Added**
+- Calibrate and chord practice say when a finger is on the wrong fret, such as "String 4 is one fret too high".
+
+**Fixed**
+- Calibrate no longer learns from a strum with a misplaced finger. Opening it once relearns from your last recording without those strums.
+
 ## 25 December, 15:25: Lessons from real playing
 
 **Fixed**

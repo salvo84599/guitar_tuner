@@ -94,7 +94,7 @@ class ChordListener {
       const aim = ranked.find(r => r.c.name === target), same = String(aim.c.frets) === String(top.c.frets);
       if (top.fit < this.enough) return { name: null, fit: top.fit, problems: [], heard };
       if (same) return { name: target, fit: aim.fit, heard, ...this.check(aim.c, sound) };
-      if (aim.fit < top.fit - 0.16) return { name: top.c.name, fit: top.fit, problems: [], missed: true, heard };
+      if (aim.fit < top.fit - 0.16) return { name: top.c.name, fit: top.fit, problems: [], missed: true, heard, why: this.check(aim.c, sound).problems };
       const { problems, tuning } = this.check(aim.c, sound);
       return { name: target, fit: aim.fit, problems: problems.length ? problems : [{ string: -1, kind: 'wrong' }], tuning, heard };
     }
@@ -135,15 +135,21 @@ class ChordListener {
       if (at(o) > usual * 0.45) problems.push({ string: s, kind: chord.frets[s] < 0 ? 'extra' : 'open' });
     }
     // A strong note that isn't in the chord at all, whichever string it comes from.
-    if (!problems.some(p => p.kind !== 'quiet')) {
+    {
+      const already = problems.some(p => p.kind !== 'quiet');
       const classes = new Set(chord.sounding.map(n => n % 12));
       for (let m = this.open[0]; m <= this.open[this.open.length - 1] + 7; m++) {
         if (midiHz(m) < 105 || classes.has(m % 12) || chord.sounding.some(n => PARTIALS.includes(m - n))) continue;
-        if (at(m) > usual * 0.6 && at(m) > at(m - 1) && at(m) > at(m + 1)) { problems.push({ string: -1, kind: 'wrong' }); break; }
+        if (at(m) > usual * 0.6 && at(m) > at(m - 1) && at(m) > at(m + 1)) {
+          // One fret away from where one finger should be, with the right note missing: that finger is on the wrong fret.
+          const slips = chord.notes.map((n, s) => ({ s, by: m - n, n })).filter(q => q.n !== null && chord.frets[q.s] > 0 && Math.abs(q.by) === 1 && at(q.n) < at(m) * 0.4);
+          if (slips.length === 1) { problems.unshift({ string: slips[0].s, kind: 'fret', by: slips[0].by }); break; }
+          if (!already) { problems.push({ string: -1, kind: 'wrong' }); break; }
+        }
       }
     }
     // A string that rings open is also missing its fretted note: say it once.
-    return { tuning, problems: problems.filter(p => p.kind !== 'quiet' || !problems.some(q => q.string === p.string && q.kind === 'open')) };
+    return { tuning, problems: problems.filter(p => !['quiet', 'tune'].includes(p.kind) || !problems.some(q => q.string === p.string && ['open', 'fret'].includes(q.kind))) };
   }
 }
 /* Follows a song by probability. Every chord in the song is a place the player might be. Each moment of sound makes
@@ -181,7 +187,7 @@ class ChordFollower {
 
 /* What calibration learns. Kept on the phone, one per guitar, and small: numbers only, no sound. */
 const Profile = {
-  empty: () => ({ v: 2, room: 0, loud: 0, chords: {}, tone: null, enough: 0.5 }),
+  empty: () => ({ v: 2, clean: true, room: 0, loud: 0, chords: {}, tone: null, enough: 0.5 }),
   /* Adds one real strum. Recent strums count more, so it keeps up with new strings or a new room. */
   add(profile, name, heard) {
     const c = profile.chords[name] ??= { n: 0, mean: Array(heard.length).fill(0) }, k = Math.min(c.n, 11);
