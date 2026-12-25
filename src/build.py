@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Builds the published pages in the repository's top folder from the files in src/."""
+import base64, json, re, shutil
+from pathlib import Path
+
+SRC = Path(__file__).parent
+OUT = SRC.parent
+read = lambda name: (SRC / name).read_text(encoding='utf-8')
+
+# Open strings as MIDI notes, thickest to thinnest, for the chord listener.
+OPEN = {
+    'gl1': [45, 50, 55, 60, 64, 69],
+    'guitar': [40, 45, 50, 55, 59, 64],
+    'loog': [55, 59, 64],
+    'toy-uke': [67, 60, 64, 69],
+    'toy-guitar': [50, 55, 59, 64],
+}
+
+icon = base64.b64encode((SRC / 'icon.png').read_bytes()).decode()
+tuner = read('index.template.html')
+
+# Both pages offer the same guitars, named once in the tuner's INSTRUMENTS list.
+labels = dict(re.findall(r"\{ id: '([\w-]+)', label: '([^']+)'", tuner))
+assert labels.keys() == OPEN.keys(), 'INSTRUMENTS and OPEN list different guitars'
+guitars = json.dumps([dict(id=k, label=v, open=OPEN[k]) for k, v in labels.items()], ensure_ascii=False)
+
+def fill(page, **parts):
+    for name, text in parts.items():
+        assert name in page, name
+        page = page.replace(name, text)
+    return page
+
+(OUT / 'index.html').write_text(fill(tuner, ICON=icon, **{'ENGINE\n': read('engine.js')}), encoding='utf-8')
+(OUT / 'songs.html').write_text(fill(read('songs.template.html'), ICON=icon, CHORDBOOK=read('chordbook.json'), GUITARLIST=guitars,
+    **{'CHORDENGINE\n': read('chords.js'), 'DATA;': read('songs.json') + ';'}), encoding='utf-8')
+(OUT / 'manifest.webmanifest').write_text(json.dumps(dict(
+    name='Guitar tuner and songs', short_name='Tuner', start_url='./', scope='./', display='standalone',
+    background_color='#ffffff', theme_color='#ffffff', icons=[dict(src='icon.png', sizes='192x192', type='image/png')]), indent=1))
+shutil.copy(SRC / 'icon.png', OUT / 'icon.png')
+shutil.copy(SRC / 'sw.js', OUT / 'sw.js')
+print('Built index.html, songs.html, manifest.webmanifest, icon.png and sw.js')

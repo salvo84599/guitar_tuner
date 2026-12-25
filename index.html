@@ -288,6 +288,7 @@ class PitchEngine {
     if (this.fresh) {                           // just plucked: decide which note this is
       if (!heard) return 0;
       hz = this.identify(heard, power, target, this.strings);
+      if (!hz) return 0;
     } else {                                    // still ringing: stay with that note
       hz = 440 * 2 ** (this.value / 1200);
       const share = (power(hz) + power(2 * hz) + power(3 * hz)) / total;
@@ -317,19 +318,17 @@ class PitchEngine {
   /* Other strings hum along, which can disguise a note as one an octave or more away. */
   identify(hz, power, target, strings) {
     const isString = f => strings.some(s => Math.abs(1200 * Math.log2(f / s)) < 150);
-const sum = list => list.reduce((t, f) => t + power(f), 0), steps = n => Array.from({ length: n }, (_, i) => i + 1);
+    const sum = list => list.reduce((t, f) => t + power(f), 0), steps = n => Array.from({ length: n }, (_, i) => i + 1);
+    // How much of the sound belongs to this note alone, and not to the note m times higher?
+    const own = m => { const a = sum(steps(2 * m).filter(h => h % m).map(h => h * hz)); return a / (a + sum([m * hz, 2 * m * hz]) || 1); };
+    // Humming strings can make a note look three or four times lower than it is. Undo that first,
+    // whichever string was chosen: never say "tighten" because of the wrong note, that is how strings snap.
+    for (const m of [3, 4]) if (hz * m < MAX_HZ && own(m) < 0.25) { hz *= m; break; }
+    if (hz * 2 < MAX_HZ && (isString(hz * 2) || !isString(hz)) && own(2) < 0.12) hz *= 2;
+    if (strings.length && hz < 0.7 * Math.min(...strings)) return 0;
     const away = target ? Math.abs(1200 * Math.log2(hz / target)) : 9999;
-    if (away < 600) {                                       // the chosen string, perhaps very slack
-      // ...unless it is really another string an octave up: never say "tighten" because of that one.
-      const own = sum([hz, 3 * hz]), shared = sum([2 * hz, 4 * hz]);
-      return away > 150 && isString(2 * hz) && own < 0.12 * (own + shared) ? 2 * hz : hz;
-    }
+    if (away < 600) return hz;                              // the chosen string, perhaps very slack
     if (!isString(hz) && isString(hz / 2)) return hz / 2;   // 220 Hz is the low A's overtone, not a string
-    for (const m of [4, 3, 2]) {
-      if (hz * m > MAX_HZ || (isString(hz) && !isString(hz * m))) continue;
-      const own = sum(steps(2 * m).filter(h => h % m).map(h => h * hz)), shared = sum([m * hz, 2 * m * hz]);
-      if (own < 0.12 * (own + shared)) { hz *= m; break; }
-    }
     if (target && Math.abs(1200 * Math.log2(hz / target)) > 150) {
       // Is the chosen string sounding underneath? Look for its own harmonics.
       const { nsdf } = this, rate = this.rate / 2, from = Math.round(rate / (target * 1.12)), to = Math.min(Math.round(rate / (target * 0.89)), Math.ceil(rate / MIN_HZ));

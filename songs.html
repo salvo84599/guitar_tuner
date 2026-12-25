@@ -617,7 +617,7 @@ function tick() {
   m.analyser.getFloatTimeDomainData(x);
   const level = rms(n - tenth, n);
   $('listen').style.setProperty('--level', Math.min(1, Math.max(0, 1 + Math.log10(level + 1e-6) / 3)).toFixed(2));
-  m.floor = Math.min(level, (m.floor ?? 0.001) * 1.01);
+  m.floor = Math.min(level, 0.003, (m.floor ?? 0.001) * 1.002);          // capped, or steady playing would slowly count as noise
   const loud = level > Math.max(0.002, m.floor * 2);
   if (doing === 'follow') { if (loud && follower?.hear(listener.fits(x))) showStep(); return; }
   // A jump in loudness is a new strum.

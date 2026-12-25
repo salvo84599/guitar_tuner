@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ffffff">
+<title>Tuner</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon apple-touch-icon" sizes="192x192" href="data:image/png;base64,ICON">
+<style>
+:root { color-scheme: light; --ink: #16191a; --soft: #687073; --quiet: #eff1f1; --good: #12824a; --off: #d9731a; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 420px; height: 100vh; height: 100dvh; min-height: 540px; margin: 0 auto; padding: 6px 20px 64px; display: flex; flex-direction: column; text-align: center; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+#instrument { align-self: center; max-width: 100%; min-height: 44px; margin-bottom: 4px; padding: 0 30px 0 14px; border: 0; border-radius: 99px; font: inherit; font-weight: 600; color: inherit; text-align: center; text-align-last: center; appearance: none; -webkit-appearance: none; cursor: pointer;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23687073' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center / 12px; }
+
+#readout { padding-top: 10px; font-variant-numeric: tabular-nums; }
+#readout.held > * { opacity: .5; }
+#note { font-size: 92px; font-weight: 700; line-height: 1; letter-spacing: -.04em; }
+#note sub { font-size: .32em; font-weight: 500; letter-spacing: 0; vertical-align: baseline; margin-left: .1em; }
+#note.none { color: #ccd1d2; }
+#hint { font-size: 25px; font-weight: 650; line-height: 1.3; }
+.off #hint { color: var(--off); }
+.good #note, .good #hint { color: var(--good); }
+
+/* The scale is stretched near the middle, so the last few cents are easy to see. */
+#bar { position: relative; height: 14px; margin: 14px 0 12px; border-radius: 7px; background: #e6eaea; }
+#zone { position: absolute; top: 0; bottom: 0; left: 42%; width: 16%; border-radius: 7px; background: #a9d8bd; }
+.good #bar, .good #zone { background: var(--good); }
+#dot { position: absolute; left: 50%; top: -9px; width: 32px; height: 32px; margin-left: -16px; border-radius: 50%; border: 5px solid #fff; background: var(--ink); visibility: hidden; will-change: transform; }
+.off #dot { visibility: visible; background: var(--off); }
+.good #dot { visibility: visible; background: var(--good); }
+#cents { color: var(--soft); font-size: 15px; min-height: 21px; }
+#controls { display: flex; gap: 8px; white-space: nowrap; margin: 10px 0 8px; }
+#controls button { flex: 1; min-height: 50px; border-radius: 99px; font-weight: 600; background: var(--ink); color: #fff; }
+#controls button.quiet, #controls #hear, #controls #auto { background: var(--quiet); color: var(--ink); }
+/* The Stop button fills with the sound it hears, so you can see the microphone working. */
+#controls button.quiet { background: linear-gradient(90deg, #b9dfc8 calc(var(--level, 0) * 100%), var(--quiet) 0); }
+#controls button:disabled { opacity: .6; }
+nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; background: #fff; border-top: 1px solid #e6eaea; }
+nav a { flex: 1; max-width: 210px; padding: 16px; text-align: center; text-decoration: none; color: var(--soft); }
+nav a[aria-current] { color: var(--ink); font-weight: 650; }
+[hidden] { display: none !important; }
+#error { color: #a3301f; font-size: 15px; margin: 0 0 8px; }
+#error:empty { display: none; }
+
+svg { flex: 1; min-height: 0; width: 100%; display: block; overflow: visible; }
+.peg { cursor: pointer; outline: none; }
+.peg .label { fill: var(--quiet); }
+.peg text { font-size: 29px; font-weight: 650; text-anchor: middle; fill: var(--ink); }
+.peg .tick { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.peg .badge { visibility: hidden; }
+.peg .badge circle { fill: var(--good); stroke: #fff; stroke-width: 3; }
+.peg.done .badge { visibility: visible; }
+.peg.on .label { fill: var(--ink); }
+.peg.on text { fill: #fff; }
+.peg.tuned .label { fill: var(--good); }
+.peg:focus-visible .label { stroke: var(--ink); stroke-width: 4; }
+.string { pointer-events: none; fill: none; stroke-linejoin: round; }
+.string.on { stroke: var(--ink); stroke-width: 7; }
+.string.tuned { stroke: var(--good); }
+</style>
+</head>
+<body>
+<main>
+  <select id="instrument" aria-label="Instrument"></select>
+  <div id="readout">
+    <div id="note"></div>
+    <div id="hint" role="status"></div>
+    <div id="bar"><div id="zone"></div><div id="dot"></div></div>
+    <div id="cents"></div>
+  </div>
+
+  <div id="controls">
+    <button id="mic">Start Microphone</button>
+    <button id="hear" hidden></button>
+    <button id="auto" hidden>Any string</button>
+  </div>
+  <p id="error" role="alert"></p>
+
+  <svg viewBox="-32 6 464 500" role="group" aria-label="Headstock. Choose the string to tune.">
+    <g id="head"></g>
+    <g id="pegs"></g>
+    <g id="nut"></g>
+    <g id="strings"></g>
+  </svg>
+</main>
+<nav><a href="./" aria-current="page">Tuner</a><a href="songs.html">Songs</a></nav>
+
+<script>
+'use strict';
+{
+const $ = id => document.getElementById(id);
+
+/* Instruments. Strings run from thickest to thinnest, as seen from the front.
+   side: which edge the peg is on. y: how far up. x: where the string meets its post.
+   nut: where it crosses the nut. w: drawn thickness. wound: silver, otherwise clear nylon. */
+const str = (name, hz, side, y, x, nut, w, wound) => ({ name, hz, side, y, x, nut, w, wound });
+const four = (a, b, c, d) => [                 // two pegs each side, thickest string at the bottom left
+  str(...a, 'L', 310, 140, 146, 3.4, false), str(...b, 'L', 170, 160, 182, 3.8, false),
+  str(...c, 'R', 170, 240, 218, 3.2, false), str(...d, 'R', 310, 260, 254, 2.8, false)];
+const PADDLE = 'M117 480C115 450 98 432 97 412L90 66Q90 52 104 50C140 46 165 30 200 30C235 30 260 46 296 50Q310 52 310 66L303 412C302 432 291 450 289 480Z';
+const INSTRUMENTS = [
+  { id: 'gl1', label: 'Yamaha GL1', slotted: true, nut: [113, 180],
+    head: 'M94 58Q94 52 101 51C140 45 165 14 200 14C235 14 260 45 299 51Q306 52 306 58L305 412C304 432 291 450 289 480H117C115 450 96 432 95 412ZM114 108 A25 25 0 0 1 164 108 V367 A25 25 0 0 1 114 367 Z M236 108 A25 25 0 0 1 286 108 V367 A25 25 0 0 1 236 367 Z',
+    strings: [
+      str('A2', 110.00, 'L', 334, 132, 135, 4.2, true), str('D3', 146.83, 'L', 234, 146, 162, 3.5, true), str('G3', 196.00, 'L', 141, 151, 190, 2.8, true),
+      str('C4', 261.63, 'R', 141, 246, 217, 3.8, false), str('E4', 329.63, 'R', 234, 252, 245, 3.2, false), str('A4', 440.00, 'R', 334, 268, 272, 2.6, false)] },
+  { id: 'guitar', label: 'Standard guitar', nut: [113, 180], head: PADDLE,
+    strings: [
+      str('E2', 82.41, 'L', 334, 132, 135, 5, true), str('A2', 110.00, 'L', 234, 146, 162, 4.4, true), str('D3', 146.83, 'L', 134, 162, 190, 3.8, true),
+      str('G3', 196.00, 'R', 134, 238, 217, 3.2, true), str('B3', 246.94, 'R', 234, 254, 245, 2.8, true), str('E4', 329.63, 'R', 334, 268, 272, 2.4, true)] },
+  { id: 'loog', label: 'Loog Mini', nut: [143, 114],
+    head: 'M147 480C146 445 128 425 127 395L148 96Q150 80 165 74L262 38Q285 31 283 54L253 480Z',
+    strings: [
+      str('G3', 196.00, 'L', 334, 164, 168, 4, false), str('B3', 246.94, 'L', 234, 186, 200, 3.4, false), str('E4', 329.63, 'L', 134, 210, 232, 2.8, false)] },
+  { id: 'toy-uke', label: '4-string toy (G C E A)', nut: [113, 180], head: PADDLE,
+    strings: four(['G4', 392.00], ['C4', 261.63], ['E4', 329.63], ['A4', 440.00]) },
+  { id: 'toy-guitar', label: '4-string toy (D G B E)', nut: [113, 180], head: PADDLE,
+    strings: four(['D3', 146.83], ['G3', 196.00], ['B3', 246.94], ['E4', 329.63]) },
+];
+let STRINGS = [];
+const IN_TUNE = 8;                             // cents
+const HOLD = 8000;                             // ms the last reading stays up between plucks
+const TONE_SECONDS = 2.2;
+
+/* ---------- Diagram ---------- */
+let pegEls = [], stringEls = [];
+function drawInstrument(it) {
+  STRINGS = it.strings;
+  const [nx, nw] = it.nut;
+  $('head').innerHTML = `<path d="M${nx + 4} 500H${nx + nw - 4}V506H${nx + 4}Z" fill="#5b4334"/>
+    ${it.slotted ? '<path d="M112 80H166V396H112ZM234 80H288V396H234Z" fill="#855437"/>' : ''}
+    <path fill="#c08a64" fill-rule="evenodd" d="${it.head}"/>`;
+  $('nut').innerHTML = `<rect x="${nx}" y="476" width="${nw}" height="26" rx="5" fill="#f6efdc"/>`;
+  const oneSided = STRINGS.every(s => s.side === 'L');
+  $('pegs').innerHTML = STRINGS.map((s, i) => {
+    const L = s.side === 'L', m = x => L ? x : 400 - x, y = s.y;
+    const box = (x, yy, w, h, rest) => `<rect x="${L ? x : 400 - x - w}" y="${yy}" width="${w}" height="${h}" ${rest}/>`;
+    // Tap area: the string's whole side of the picture, up to halfway to its neighbours.
+    const rows = STRINGS.filter(o => o.side === s.side).map(o => o.y).sort((a, b) => a - b), r = rows.indexOf(y);
+    const top = r ? (rows[r - 1] + y) / 2 : 6, end = r < rows.length - 1 ? (rows[r + 1] + y) / 2 : 506;
+    const metal = it.slotted
+      ? box(80, y - 5, 34, 10, 'fill="#c9a048"') + box(114, y - 14, 50, 28, 'fill="#f3e8cc"')
+      : box(80, y - 5, Math.abs(m(s.x) - 80), 10, 'fill="#b4babc"') + `<circle cx="${s.x}" cy="${y}" r="14" fill="#b4babc"/>`;
+    return `<g class="peg" data-i="${i}" role="button" tabindex="0" aria-label="Tune ${s.name}">
+      ${box(-200, top, oneSided ? 800 : 400, end - top, 'fill="transparent"')}${metal}
+      ${box(-28, y - 33, 86, 66, 'class="label" rx="33"')}
+      <text x="${m(15)}" y="${y + 10}">${s.name}</text>
+      <g class="badge" transform="translate(${m(-16)} ${y - 26})"><circle r="16"/><path class="tick" d="M-7 0L-2 5L7 -5"/></g></g>`;
+  }).join('');
+  $('strings').innerHTML = STRINGS.map(({ x, y, nut, w, wound }) =>
+    `<path class="string" d="M${x} ${y}L${nut} 482V506" stroke="${wound ? '#8b9598' : '#e9f0f1'}" stroke-width="${w}"/>`).join('');
+  pegEls = [...document.querySelectorAll('.peg')]; stringEls = [...document.querySelectorAll('.string')];
+  pegEls.forEach((el, i) => {
+    el.onclick = () => chooseString(i);
+    el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chooseString(i); } };
+  });
+}
+
+/* ---------- State ---------- */
+let mode = 'auto', selected = 0;               // mode: auto | string
+let guided = false, free = false;              // guided: moves to the next string by itself. free: the player asked for any string
+const done = new Set();                        // strings that have settled in tune
+let ctx, stream, nodes = [], analyser, samples, frameId, starting = false, resumeOnShow = false, wakeLock;
+let tone = null, toneTimer = 0;
+let engine, locked, good, goodSince, offSince, lastHeard, lastText;
+function resetTracking() {
+  engine?.reset(); locked = null;
+  good = false; goodSince = 0; offSince = 0; lastHeard = 0; lastText = 0;
+}
+
+/* ---------- Readout ---------- */
+const setText = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text; };
+const setClass = name => { if ($('readout').className !== name) $('readout').className = name; };
+let shownNote;
+function setNote(name) {                       // "C♯4" -> C♯ with a small 4
+  if (shownNote === name) return;
+  shownNote = name;
+  const [, letter, octave] = name.match(/^(\D+)(\d*)$/);
+  $('note').textContent = letter;
+  $('note').className = octave ? '' : 'none';
+  if (octave) { const sub = document.createElement('sub'); sub.textContent = octave; $('note').append(sub); }
+}
+let shownOn, shownTuned;
+function highlight(index, tuned = false) {
+  if (index === shownOn && tuned === shownTuned) return;
+  shownOn = index; shownTuned = tuned;
+  for (const els of [pegEls, stringEls]) els.forEach((el, i) => {
+    el.classList.toggle('on', i === index);
+    el.classList.toggle('tuned', i === index && tuned);
+  });
+}
+function mark(index, isDone) {
+  if (index < 0 || done.has(index) === isDone) return;
+  isDone ? done.add(index) : done.delete(index);
+  pegEls[index].classList.toggle('done', isDone);
+  if (isDone && guided && index === selected) setTimeout(() => { if (guided && stream && selected === index) nextString(); }, 1100);
+}
+/* Guided tuning: thickest to thinnest, skipping strings that are already done. */
+function guide() {
+  if (allDone()) { done.clear(); pegEls.forEach(p => p.classList.remove('done')); }
+  guided = true; free = false; selected = STRINGS.length - 1;
+  nextString();
+}
+let movedOn = 0;                               // after moving on, ignore the last string until a new pluck
+function nextString() {
+  movedOn = performance.now();
+  for (let k = 1; k <= STRINGS.length; k++) {
+    const i = (selected + k) % STRINGS.length;
+    if (!done.has(i)) { setMode('string', i); return; }
+  }
+  guided = false; setMode('auto');
+}
+const allDone = () => done.size === STRINGS.length;
+function showIdle() {
+  const s = STRINGS[selected];
+  setClass('');
+  setNote(mode === 'string' ? s.name : '–');
+  setText('cents', !stream ? '' : mode === 'auto' ? (allDone() ? 'Ready to play' : 'or tap one to choose it') : guided ? `String ${selected + 1} of ${STRINGS.length}, thickest first` : '');
+  setText('hint', !stream ? 'Tap a string to hear it' : allDone() ? 'All in tune ✓' :
+    mode === 'string' ? `Pluck ${s.name}` : 'Pluck any string');
+  highlight(mode === 'string' ? selected : -1);
+}
+// The green zone is 8 cents each side; 50 cents is the end.
+function place(cents) {
+  const a = Math.min(50, Math.abs(cents)), part = a * 0.96;
+  $('dot').style.transform = `translateX(${Math.sign(cents) * part / 100 * $('bar').clientWidth}px)`;
+}
+function showPitch(cents, target, now) {
+  const size = Math.abs(cents), index = STRINGS.findIndex(s => s.name === target.name);
+  good = size <= (good ? IN_TUNE + 3 : IN_TUNE);
+  setClass(good ? 'good' : 'off');
+  setNote(target.name);
+  place(cents);
+  setText('hint', good ? 'In tune ✓' : (cents < 0 ? 'Tighten' : 'Loosen') + (size < 20 ? ' a little' : '') + (cents < 0 ? ' ↑' : ' ↓'));
+  if (now - lastText > 250) {                   // slow enough to read
+    lastText = now;
+    const c = Math.round(size);
+    setText('cents', c === 0 ? 'Spot on' : `${c} cent${c === 1 ? '' : 's'} ${cents < 0 ? 'flat' : 'sharp'}`);
+  }
+  highlight(index, good);
+  goodSince = good ? goodSince || now : 0;
+  offSince = size > 13 ? offSince || now : 0;
+  if (goodSince && now - goodSince > 600) mark(index, true);
+  if (offSince && now - offSince > 400) mark(index, false);
+}
+
+ENGINE
+const centsBetween = (hz, ref) => 1200 * Math.log2(hz / ref);
+const nearestString = hz => STRINGS.reduce((a, b) => Math.abs(centsBetween(hz, b.hz)) < Math.abs(centsBetween(hz, a.hz)) ? b : a);
+function track(hz, now) {
+  let target;
+  if (mode === 'string') {
+    target = STRINGS[selected];
+    const off = centsBetween(hz, target.hz);
+    if (Math.abs(off - 1200) < 100) hz /= 2;   // a harmonic one octave up still counts
+    else if (Math.abs(off) > 150) {
+      const other = nearestString(hz);
+      if (other !== target && Math.abs(centsBetween(hz, other.hz)) < 60) {
+        // Never say "tighten" because of a different string: that is how strings snap.
+        lastHeard = now; good = false; goodSince = 0;
+        setClass(''); setNote(target.name); highlight(selected);
+        setText('hint', `That sounds like ${other.name}`);
+        setText('cents', `Is it the ${target.name} string?`);
+        return;
+      }
+    }
+  } else {
+    const found = nearestString(hz);
+    // Near the halfway point between two strings, stay with the current one.
+    if (!locked || (found.name !== locked.name && Math.abs(centsBetween(hz, locked.hz)) > 300)) {
+      locked = found; good = false; goodSince = 0; offSince = 0; lastText = 0;
+    }
+    target = locked;
+  }
+  lastHeard = now;
+  showPitch(centsBetween(hz, target.hz), target, now);
+}
+
+/* ---------- Microphone ---------- */
+function audio() {
+  if (!ctx || ctx.state === 'closed') ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  return ctx;
+}
+const session = type => { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch {} };
+const hosted = (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname)) && window.top === window;
+const NEEDS_HTTPS = 'The microphone is blocked because this page is open as a file or preview. It needs an https web address.';
+
+let lastRun = 0, lastSound = 0, plainMic = false;
+/* Complete silence means the phone is sending nothing. Try its default settings once, then explain. */
+function noSound() {
+  stopMic();
+  if (!plainMic) { plainMic = true; startMic(); return; }
+  plainMic = false;
+  $('error').textContent = 'The microphone is on but sending no sound. Check that microphone access is on in your phone’s quick settings, and that no other app is using it.';
+}
+function loop() {
+  if (!stream) return;
+  frameId = requestAnimationFrame(loop);
+  if (tone) return;
+  const now = performance.now();
+  if (now - lastRun < 14) return;
+  lastRun = now;
+  analyser.getFloatTimeDomainData(samples);
+  const level = rms(samples, samples.length - 2048);
+  $('mic').style.setProperty('--level', Math.min(1, Math.max(0, 1 + Math.log10(level + 1e-6) / 3.2)).toFixed(2));
+  if (level > 0) lastSound = now;
+  else if (now - lastSound > 1500) return noSound();
+  const hz = engine.feed(samples.subarray(samples.length - engine.size), now, mode === 'string' ? STRINGS[selected].hz : 0);
+  if (hz && engine.pluck > movedOn) { movedOn = 0; return track(hz, now); }
+  if (movedOn) return;
+  if (!lastHeard) return;
+  // Between plucks: keep the last reading up while the player turns the peg.
+  if (now - lastHeard > 300) goodSince = offSince = 0;
+  if (now - lastHeard > 2500) $('readout').classList.add('held');
+  if (now - lastHeard > HOLD) { resetTracking(); showIdle(); }
+}
+
+async function startMic(automatic = false) {
+  if (starting || stream) return;
+  $('error').textContent = '';
+  if (!navigator.mediaDevices?.getUserMedia) { $('error').textContent = NEEDS_HTTPS; return; }
+  starting = true; $('mic').disabled = true;
+  stopTone(); session('play-and-record');
+  try {
+    audio();
+    stream = await navigator.mediaDevices.getUserMedia({ audio: plainMic || {
+      echoCancellation: false, noiseSuppression: false, autoGainControl: false, latency: { ideal: 0 } } });
+    if (ctx.state !== 'running') {
+      await Promise.race([ctx.resume().catch(() => {}), new Promise(r => setTimeout(r, 400))]);
+      if (ctx.state !== 'running') {           // the browser wants a tap first: leave the Start button showing
+        stopMic();
+        if (!automatic) $('error').textContent = 'The sound system didn’t start. Tap Start Microphone again.';
+        return;
+      }
+    }
+    lastSound = performance.now();
+    const source = ctx.createMediaStreamSource(stream), hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter();
+    hp.type = 'highpass'; hp.frequency.value = 50;     // rumble
+    lp.type = 'lowpass'; lp.frequency.value = 1800;    // hiss
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 2 ** Math.ceil(Math.log2(ctx.sampleRate * 0.16));
+    samples = new Float32Array(analyser.fftSize);
+    engine = new PitchEngine(ctx.sampleRate, STRINGS.map(s => s.hz));
+    source.connect(hp).connect(lp).connect(analyser);
+    nodes = [source, hp, lp, analyser];
+    stream.getAudioTracks()[0].onended = () => { stopMic(); $('error').textContent = 'The microphone was disconnected. Start it again to carry on.'; };
+    $('mic').textContent = 'Stop'; $('mic').className = 'quiet';
+    navigator.wakeLock?.request('screen').then(w => { if (stream) wakeLock = w; else w.release(); }).catch(() => {});
+    if (mode === 'auto' && !free && !allDone()) guide(); else setMode(mode);
+    frameId = requestAnimationFrame(loop);
+  } catch (e) {
+    stopMic();
+    $('error').textContent =
+      e.name === 'NotAllowedError' && !hosted ? NEEDS_HTTPS :
+      e.name === 'NotAllowedError' ? 'Microphone access is blocked. Allow it in your browser’s site settings, then try again.' :
+      e.name === 'NotFoundError' ? 'No microphone was found on this device.' : 'The microphone couldn’t start. Another app may be using it.';
+  } finally { starting = false; $('mic').disabled = false; }
+}
+function stopMic() {
+  cancelAnimationFrame(frameId);
+  stream?.getTracks().forEach(t => { t.onended = null; t.stop(); });
+  nodes.forEach(n => n.disconnect());
+  stream = null; nodes = [];
+  wakeLock?.release().catch(() => {}); wakeLock = null;
+  session('playback');
+  $('mic').textContent = 'Start Microphone'; $('mic').className = '';
+  resetTracking(); if (!tone) showIdle();
+}
+
+/* ---------- Reference tone: soft harmonics that fade like a nylon string ---------- */
+function stopTone() {
+  clearTimeout(toneTimer);
+  if (tone) {
+    const t = ctx.currentTime;
+    tone.out.gain.setTargetAtTime(0, t, 0.02);
+    tone.oscs.forEach(o => o.stop(t + 0.15));
+  }
+  tone = null;
+}
+function playTone(i) {
+  stopTone();
+  if (!stream) session('playback');
+  const c = audio(), s = STRINGS[i], t = c.currentTime + 0.02, end = t + TONE_SECONDS;
+  const out = c.createGain(), lp = c.createBiquadFilter();
+  lp.type = 'lowpass'; lp.Q.value = 0.3;
+  lp.frequency.setValueAtTime(2600, t);
+  lp.frequency.exponentialRampToValueAtTime(900, end);
+  lp.connect(out).connect(c.destination);
+  out.gain.value = 0.3;
+  const oscs = [1, 0.55, 0.3, 0.14, 0.07].map((level, k) => {
+    const o = c.createOscillator(), g = c.createGain();
+    o.frequency.value = s.hz * (k + 1);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(level, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(level * 0.03, t + TONE_SECONDS / (1 + k * 0.25));
+    g.gain.linearRampToValueAtTime(0, end);
+    o.connect(g).connect(lp);
+    o.start(t); o.stop(end + 0.05);
+    return o;
+  });
+  tone = { out, oscs };
+  resetTracking();
+  showIdle();
+  setText('hint', `Playing ${s.name}`);
+  // Listening pauses while the tone plays, so the tuner never hears itself.
+  toneTimer = setTimeout(() => { tone = null; showIdle(); }, TONE_SECONDS * 1000 + 100);
+}
+
+/* ---------- Controls ---------- */
+function setMode(next, index = selected) {
+  stopTone();
+  mode = next; selected = index;
+  $('hear').hidden = mode !== 'string';
+  $('auto').hidden = mode !== 'string' && !stream;
+  $('auto').textContent = mode === 'string' ? 'Any string' : 'Guide me';
+  $('hear').textContent = `Hear ${STRINGS[selected].name}`;
+  resetTracking(); showIdle();
+}
+function chooseString(i) { guided = false; movedOn = 0; setMode('string', i); if (!stream) playTone(i); }
+$('auto').onclick = () => { if (mode === 'string') { guided = false; free = true; movedOn = 0; setMode('auto'); } else guide(); };
+$('hear').onclick = () => playTone(selected);
+$('mic').onclick = () => stream ? stopMic() : startMic();
+document.addEventListener('pointerdown', () => { if (stream) audio(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (stream) { resumeOnShow = true; stopTone(); stopMic(); } }
+  else if (resumeOnShow) { resumeOnShow = false; startMic(true); }
+});
+
+/* ---------- Instrument ---------- */
+function setInstrument(id) {
+  const it = INSTRUMENTS.find(x => x.id === id) || INSTRUMENTS[0];
+  stopTone(); done.clear();
+  shownOn = undefined;
+  drawInstrument(it);
+  if (engine) engine.strings = STRINGS.map(s => s.hz);
+  $('instrument').value = it.id;
+  setMode(mode, 0);
+}
+$('instrument').innerHTML = INSTRUMENTS.map(it => `<option value="${it.id}">${it.label}</option>`).join('');
+$('instrument').onchange = e => {
+  setInstrument(e.target.value);
+  try { localStorage.setItem('instrument', e.target.value); } catch {}
+};
+let saved = null;
+try { saved = localStorage.getItem('instrument'); } catch {}
+setInstrument(saved);
+// The Songs page links here with the string that needs tuning.
+const wanted = +(location.hash.match(/^#string-(\d)$/)?.[1] || 0) - 1;
+if (STRINGS[wanted]) setMode('string', wanted);
+navigator.serviceWorker?.register('sw.js').catch(() => {});
+// Once the microphone has been allowed, start listening as soon as the page opens.
+navigator.permissions?.query({ name: 'microphone' }).then(p => { if (p.state === 'granted' && !document.hidden) startMic(true); }).catch(() => {});
+}
+</script>
+</body>
+</html>

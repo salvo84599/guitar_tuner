@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Songs</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon apple-touch-icon" sizes="192x192" href="data:image/png;base64,ICON">
+<style>
+:root { color-scheme: light; --ink: #16191a; --soft: #687073; --quiet: #eff1f1; --Easy: #12824a; --Medium: #a85a0c; --Hard: #b3261e; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { overflow-x: clip; margin: 0; background: #fff; color: var(--ink); font: 16px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 640px; margin: 0 auto; padding: 0 16px 80px; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+[hidden] { display: none !important; }
+#top { position: sticky; top: 0; background: #fff; padding: 12px 0 8px; z-index: 1; }
+#find { width: 100%; min-height: 48px; padding: 0 18px; border: 0; border-radius: 99px; background: var(--quiet); font: inherit; color: inherit; }
+#chips { display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; }
+#chips button { flex: none; min-height: 40px; padding: 0 15px; border-radius: 99px; background: var(--quiet); font-size: 15px; }
+#chips button[aria-pressed=true] { background: var(--ink); color: #fff; }
+#book { margin: 8px 0 4px; padding: 16px; border-radius: 18px; background: #ecf8f0; }
+#book p { margin: 0 0 12px; }
+#book label { display: block; padding: 14px; border-radius: 99px; background: var(--ink); color: #fff; font-weight: 600; text-align: center; cursor: pointer; }
+#file { position: absolute; opacity: 0; width: 1px; height: 1px; }
+#file:focus-visible + label { outline: 3px solid var(--ink); outline-offset: 3px; }
+#count { color: var(--soft); font-size: 14px; margin: 8px 0 0; }
+ul { list-style: none; margin: 0; padding: 0; }
+li button { display: grid; grid-template-columns: 1fr auto; gap: 1px 12px; width: 100%; padding: 12px 0; text-align: left; border-bottom: 1px solid #e6eaea; }
+li b { font-weight: 600; font-size: 17px; }
+li small { color: var(--soft); font-size: 14px; }
+li i { font-style: normal; font-size: 14px; font-weight: 600; }
+#change { color: var(--soft); text-decoration: underline; min-height: 44px; font-size: 14px; }
+#message { color: #a3301f; }
+#message:empty { display: none; }
+#song { background: #fff; min-height: 100vh; }
+#bar { position: sticky; top: 0; display: flex; align-items: center; gap: 8px; min-height: 52px; background: #fff; z-index: 1; }
+#bar button { min-height: 44px; padding: 0 16px; border-radius: 99px; background: var(--quiet); font-weight: 600; }
+#hide { margin-left: auto; }
+/* Floats over the words, so showing it never moves the page. */
+#strip { position: absolute; top: 100%; left: -16px; right: -16px; display: flex; justify-content: safe center; gap: 6px; padding: 4px 12px 8px; overflow-x: auto; scrollbar-width: none; background: #fff; box-shadow: 0 6px 10px -6px rgb(0 0 0 / .25); }
+#strip svg { flex: 0 1 86px; min-width: 62px; width: 0; }
+.reading nav { display: none; }
+.reading main { padding-bottom: 45vh; }
+#sheet h1 { font-size: 26px; line-height: 1.15; margin: 8px 0 2px; }
+#by { color: var(--soft); margin: 0 0 12px; }
+#sheet canvas { display: block; width: 100%; height: auto; }
+#tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+#tools select, #tools button { min-height: 44px; border: 0; border-radius: 99px; background: var(--quiet); color: inherit; font: inherit; font-weight: 600; }
+#tools select { padding: 0 12px; max-width: 100%; }
+#tools span { display: flex; align-items: center; border-radius: 99px; background: var(--quiet); }
+#tools span button { min-width: 44px; }
+#tools output { min-width: 58px; text-align: center; font-size: 15px; }
+#chords { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+#chords svg { width: 100%; max-width: 140px; cursor: pointer; }
+#chords svg, #strip svg { height: auto; display: block; border-radius: 12px; outline: 4px solid transparent; outline-offset: -2px; background: #fff; }
+#sheet svg.aim, #strip svg.aim { outline-color: #1f6fd8; }
+#sheet svg.heard, #strip svg.heard { outline-color: #9aa5a8; }
+#sheet svg.right, #strip svg.right { outline-color: #12824a; }
+#sheet svg.almost, #strip svg.almost { outline-color: #d9731a; }
+#key { color: var(--soft); font-size: 14px; margin: 10px 0 16px; padding-bottom: 14px; border-bottom: 1px solid #e6eaea; }
+#key b { display: inline-block; width: 19px; border-radius: 50%; color: #fff; font-size: 13px; text-align: center; }
+
+/* The words. Each chord sits on its syllable and moves with it when a line wraps. */
+#words { font-size: var(--size, 19px); line-height: 1.25; padding-right: .7em; }
+#words p { margin: 0 0 .35em; }
+#words p.gap { margin-top: 1.3em; }
+#words p.label { color: var(--soft); font-style: italic; font-size: .85em; }
+#words .w { display: inline-block; white-space: nowrap; vertical-align: bottom; }
+#words .s { display: inline-block; vertical-align: bottom; }
+#words .s > b, #words .only > b { display: block; padding: 0 .28em 0 0; color: #0b4aa2; font-weight: 700; line-height: 1.2; cursor: pointer; }
+#words .s > b { width: max-content; margin: 0 -3em 0 -.12em; padding: 0 .12em; }      /* may overhang the words after it */
+#words .s > b.tight { margin-right: .16em; }                                            /* unless another chord follows closely */
+#words .only { display: inline-block; margin-right: .5em; }
+#words b.now { background: #12824a; color: #fff; border-radius: .3em; box-shadow: 0 0 0 .12em #12824a; }
+#words b.next { background: #dbe8fb; border-radius: .3em; box-shadow: 0 0 0 .12em #dbe8fb; }
+
+#listen { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #e6eaea; z-index: 2; }
+#listen > div { display: flex; gap: 10px; align-items: center; justify-content: center; max-width: 640px; min-height: 72px; margin: 0 auto; padding: 10px 16px; }
+#listen button { min-height: 50px; padding: 0 20px; border-radius: 99px; background: var(--ink); color: #fff; font-weight: 600; }
+#listen #stop { background: linear-gradient(90deg, #b9dfc8 calc(var(--level, 0) * 100%), var(--quiet) 0); color: var(--ink); }
+#listen #followBtn { background: var(--quiet); color: var(--ink); }
+#verdict { flex: 1; line-height: 1.25; }
+#verdict:empty { display: none; }
+#verdict b { display: block; font-size: 21px; }
+#verdict small { font-size: 14px; color: var(--soft); }
+#listen.right #verdict b { color: #12824a; }
+#listen.almost #verdict b { color: #b85c0e; }
+#tune { display: block; padding: 11px 16px; background: #fdf0e3; color: #7a3d08; text-align: center; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <div id="list">
+    <div id="top">
+      <input id="find" type="search" placeholder="Find a song, artist or chord" aria-label="Find a song, artist or chord">
+      <div id="chips" role="group" aria-label="Filter"></div>
+    </div>
+    <div id="book" hidden>
+      <p><b>Add your songbook once.</b> Choose the PDF on this phone to open the songs. It stays on this phone and is never uploaded.</p>
+      <input id="file" type="file" accept="application/pdf,.pdf"><label for="file">Choose songbook PDF</label>
+    </div>
+    <p id="message" role="alert"></p>
+    <p id="count" role="status"></p>
+    <ul id="songs"></ul>
+    <button id="change" hidden>Use a different PDF</button>
+  </div>
+  <div id="song" hidden>
+    <div id="bar"><button id="back">← Songs</button><button id="hide" hidden></button><div id="strip" aria-hidden="true" hidden></div></div>
+    <div id="sheet" role="document"></div>
+    <div id="listen"><a id="tune" hidden></a><div><div id="verdict" role="status"></div><button id="check">Check my chords</button><button id="followBtn">Follow along</button><button id="stop" hidden>Stop</button></div></div>
+  </div>
+</main>
+<nav><a href="./">Tuner</a><a href="songs.html" aria-current="page">Songs</a></nav>
+<script type="module">
+// Only titles, artists and chord names are here. The words stay in the PDF on the reader's own phone.
+const SONGS = DATA;
+const $ = id => document.getElementById(id);
+const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/* ---------- The PDF, kept in this browser only ---------- */
+const store = (type, work) => new Promise((ok, fail) => {
+  const open = indexedDB.open('songbook', 1);
+  open.onupgradeneeded = () => open.result.createObjectStore('files');
+  open.onerror = () => fail(open.error);
+  open.onsuccess = () => {
+    const t = open.result.transaction('files', type), r = work(t.objectStore('files'));
+    t.oncomplete = () => { open.result.close(); ok(r.result); };
+    t.onerror = t.onabort = () => { open.result.close(); fail(t.error); };
+  };
+});
+let bytes = null, doc = null, pending = 0, saved = true;
+async function openBook() {
+  if (doc) return doc;
+  const pdfjs = await import('./pdfjs/pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdfjs/pdf.worker.min.mjs', location.href).href;
+  doc = await pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)) }).promise;
+  return doc;
+}
+$('file').onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  $('message').textContent = '';
+  try {
+    bytes = await file.arrayBuffer(); doc = null;
+    await openBook();
+  } catch { bytes = doc = null; $('message').textContent = 'That file couldn’t be opened. Choose the songbook PDF.'; return; }
+  try { await store('readwrite', s => s.put(bytes, 'book')); saved = true; navigator.storage?.persist?.(); }
+  catch { saved = false; $('message').textContent = 'It works for now, but this browser couldn’t save it. You’ll need to choose it again next time.'; }
+  e.target.value = '';
+  showBook(false);
+  if (pending) location.hash = pending;
+};
+function showBook(on) { $('book').hidden = !on; $('change').hidden = on; }
+$('change').onclick = () => { pending = 0; showBook(true); scrollTo(0, 0); };
+
+/* ---------- List ---------- */
+let level = '';
+const chips = [['', 'All'], ['kids', 'Children’s'], ['Easy', 'Easy'], ['Medium', 'Medium'], ['Hard', 'Hard']];
+$('chips').innerHTML = chips.map(([v, t]) => `<button data-v="${v}" aria-pressed="${!v}">${t}</button>`).join('');
+$('chips').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  level = b.dataset.v;
+  for (const c of $('chips').children) c.setAttribute('aria-pressed', c === b);
+  draw();
+};
+for (const s of SONGS) { s.key = plain(s.t + ' ' + s.a); s.base = s.set = s.c.split(' '); }
+const el = (tag, text) => { const n = document.createElement(tag); n.textContent = text; return n; };
+function draw() {
+  const q = $('find').value.trim(), words = plain(q).split(/\s+/).filter(Boolean);
+  // A search made only of chord names ("G C D") finds songs that use all of them.
+  const chords = q.split(/\s+/).filter(Boolean), asChords = chords.length > 0 && chords.every(c => /^[A-G][b#]?(m|7|dim)?$/.test(c));
+  const hits = SONGS.filter(s => (!level || s.l === level || s.g === level) &&
+    (asChords ? chords.every(c => s.base.includes(c)) : words.every(w => s.key.includes(w))));
+  $('count').textContent = hits.length ? `${hits.length} song${hits.length === 1 ? '' : 's'}` : 'No songs match';
+  $('songs').replaceChildren(...hits.map(s => {
+    const li = el('li', ''), b = el('button', ''), l = el('i', s.l);
+    l.style.color = `var(--${s.l})`;
+    b.append(el('b', s.t), l, el('small', `${s.a} · ${s.c}`));
+    b.onclick = () => { location.hash = s.p; };
+    li.append(b);
+    return li;
+  }));
+}
+$('find').oninput = draw;
+
+/* ---------- Guitars and chord diagrams ---------- */
+// Every chord: [fret on each string, low to high (-1 = not played), fingers as [first string, last string, fret, finger]]
+const BOOK = CHORDBOOK;
+const GUITARS = GUITARLIST;
+const NOTES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+const remember = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch {} return null; };
+let guitar = GUITARS.find(g => g.id === remember('instrument')) || GUITARS[0], shapes = {};
+function useGuitar(g) {
+  guitar = g;
+  // Guitars with fewer strings use the thinnest strings of the same shape.
+  shapes = Object.fromEntries(Object.entries(BOOK).map(([k, v]) => [k, v[0].slice(6 - g.open.length)]));
+}
+useGuitar(guitar);
+const sameShape = (a, b) => !!a && !!b && String(shapes[a]) === String(shapes[b]);
+function shift(name, steps) {
+  const [, root, kind] = name.match(/^([A-G][b#]?)(.*)$/);
+  return NOTES[(NOTES.indexOf(root) + steps + 120) % 12] + kind;
+}
+const COLOURS = ['#1f6fd8', '#1f6fd8', '#17834a', '#cf6a00', '#b52d86'];
+function diagram(name) {
+  const frets = shapes[name], n = frets.length, skip = 6 - n, gap = n > 4 ? 10 : 13, left = 36 - (n - 1) * gap / 2, x = s => left + s * gap;
+  const high = Math.max(...frets), base = high > 4 ? Math.min(...frets.filter(f => f > 0)) : 1, top = 34, step = 12.5, y = f => top + (f - base + .5) * step;
+  let d = '';
+  for (let f = 1; f <= 4; f++) d += `<path d="M${x(0)} ${top + f * step}H${x(n - 1)}" stroke="#c9cfd6" stroke-width=".8"/>`;
+  frets.forEach((f, s) => {
+    d += `<path d="M${x(s)} ${top}V${top + 4 * step}" stroke="${f < 0 ? '#c9cfd6' : '#5d6875'}" stroke-width="${1.7 - (s + skip) * .2}"/>`;
+    if (f < 0) d += `<path d="M${x(s) - 2.2} ${top - 9.2}l4.4 4.4m0-4.4l-4.4 4.4" stroke="#c62f2f" stroke-width="1.2"/>`;
+    if (f === 0) d += `<circle cx="${x(s)}" cy="${top - 7}" r="2.4" fill="none" stroke="#1d2530"/>`;
+  });
+  d += base === 1 ? `<path d="M${x(0) - 1} ${top}H${x(n - 1) + 1}" stroke="#1d2530" stroke-width="2.4"/>` : `<text x="36" y="${top + 4 * step + 11}" font-size="8.5" fill="#c62f2f">starts at fret ${base}</text>`;
+  for (let [a, b, f, finger] of BOOK[name][1]) {
+    a = Math.max(0, a - skip); b -= skip;
+    if (b < 0) continue;
+    d += `<rect x="${x(a) - 4.7}" y="${y(f) - 4.7}" width="${x(b) - x(a) + 9.4}" height="9.4" rx="4.7" fill="${COLOURS[finger]}"/><text x="${(x(a) + x(b)) / 2}" y="${y(f) + 2.6}" font-size="7.4" fill="#fff">${finger}</text>`;
+  }
+  const t = document.createElement('template');
+  t.innerHTML = `<svg viewBox="0 0 72 98" data-chord="${name}" role="img" aria-label="${name} chord" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700"><text x="36" y="16" font-size="16" fill="#0b4aa2">${name}</text>${d}</svg>`;
+  return t.content.firstChild;
+}
+
+/* ---------- Reading a song's words out of the PDF ---------- */
+const pen = document.createElement('canvas').getContext('2d');
+/* Which letter is under this point? The PDF only says where a line starts and how wide it is. */
+function letterAt(text, width, dx) {
+  pen.font = '20px Arial, Helvetica, sans-serif';
+  const scale = width / (pen.measureText(text).width || 1);
+  let k = 0;
+  while (k < text.length && pen.measureText(text.slice(0, k + 1)).width * scale <= dx + 1) k++;
+  return k;
+}
+/* Returns lines: { label } or { text, chords: [{ name, at }] }, with gap: true where the song leaves a space. */
+async function readSong(song) {
+  const page = await (await openBook()).getPage(song.p), H = page.view[3];
+  const items = (await page.getTextContent()).items.filter(i => i.str.trim())
+    .map(i => ({ t: i.str, x: i.transform[4], x2: i.transform[4] + i.width, y: H - i.transform[5], size: Math.abs(i.transform[3]), font: i.fontName }));
+  const legend = items.find(i => i.t.includes('no finger')), squash = s => s.replace(/\s/g, '');
+  if (!legend || !squash(items.map(i => i.t).join('')).includes(squash(song.t).slice(0, 12))) return null;
+  const set = new Set(song.base), heading = items.find(i => i.y < legend.y && i.size > 14 && i.size < 18 && set.has(i.t.trim()));
+  if (!heading) return null;
+  const top = legend.y + 14, body = items.filter(i => i.y > top && i.y < 800), big = Math.max(...body.map(i => i.size));
+  // The songbook uses 1, 2 or 3 equal columns, 24 points apart.
+  let n = 3, starts;
+  for (; n > 1; n--) {
+    const w = (511 - (n - 1) * 24) / n;
+    starts = Array.from({ length: n }, (_, k) => 42 + k * (w + 24));
+    if (starts.every(x => body.filter(i => Math.abs(i.x - x) < 1.6).length > 1) && !starts.slice(1).some(x => body.some(i => i.x < x - 2 && i.x2 > x + 2))) break;
+  }
+  if (n === 1) starts = [42];
+  const lines = [];
+  starts.forEach((x0, k) => {
+    const rows = [];
+    for (const i of body.filter(i => i.x > x0 - 3 && i.x < (starts[k + 1] ?? 600) - 3).sort((a, b) => a.y - b.y || a.x - b.x)) {
+      const row = rows[rows.length - 1];
+      if (row && Math.abs(row.y - i.y) < 2) row.items.push(i); else rows.push({ y: i.y, items: [i] });
+    }
+    let last = null;
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r], isChords = w => w.items.every(i => i.font === heading.font);
+      const line = { gap: k > 0 && r === 0 || last !== null && row.y - last > big * 1.75 };
+      const names = w => w.items.flatMap(i => { let x = i.x; const each = i.t.trim().split(/\s+/); return each.map((name, j) => ({ name, x: x + (i.x2 - i.x) * j / each.length })); }).filter(c => set.has(c.name));
+      if (isChords(row)) {
+        const next = rows[r + 1];
+        line.chords = names(row); line.text = '';
+        if (next && next.y - row.y < big * 1.4 && !isChords(next) && next.items[0].size > big * .9) {
+          for (const i of next.items) {
+            const lead = line.text ? ' ' : '', start = line.text.length + lead.length;
+            for (const c of line.chords) if (c.at === undefined && c.x < i.x2) c.at = start + letterAt(i.t, i.x2 - i.x, Math.max(0, c.x - i.x));
+            line.text += lead + i.t;
+          }
+          for (const c of line.chords) c.at ??= line.text.length;
+          r++;
+        }
+      } else if (row.items[0].size < big * .9) line.label = row.items.map(i => i.t).join(' ');
+      else { line.text = row.items.map(i => i.t).join(' '); line.chords = []; }
+      last = rows[r].y;
+      lines.push(line);
+    }
+  });
+  return lines;
+}
+
+/* ---------- Putting a song on screen ---------- */
+let current = null, lines = null, keyShift = 0, marks = [];      // marks: every chord in the words, in playing order
+const inKey = name => shift(name, keyShift);
+const has = name => current.set.includes(name) || current.set.some(c => sameShape(c, name));
+function wordsFor(lines) {
+  const box = el('div', ''); box.id = 'words'; marks = [];
+  const chord = name => { const b = el('b', inKey(name)); marks.push({ el: b, name: inKey(name) }); return b; };
+  for (const line of lines) {
+    const p = el('p', '');
+    if (line.gap) p.className = 'gap';
+    if (line.label) { p.className += ' label'; p.textContent = line.label; box.append(p); continue; }
+    if (!line.text) { for (const c of line.chords) { const o = el('span', ''); o.className = 'only'; o.append(chord(c.name)); p.append(o); } box.append(p); continue; }
+    if (!line.chords.length) { p.textContent = line.text; box.append(p); continue; }
+    const list = [...line.chords].sort((a, b) => a.at - b.at);
+    let at = 0;
+    const put = c => { const b = chord(c.name), k = list.indexOf(c), after = list[k + 1]; if (after && after.at - c.at < inKey(c.name).length * 1.4 + 1.5) b.className = 'tight'; return b; };
+    for (const piece of line.text.split(/(\s+)/).flatMap(t => t.length > 18 ? t.split(/(?<=-)/) : t)) {
+      if (!piece) continue;
+      const end = at + piece.length;
+      if (/^\s/.test(piece)) {
+        // A chord between words goes on the next word.
+        for (const c of list) if (c.at >= at && c.at < end) c.at = end;
+        p.append(' '); at = end; continue;
+      }
+      const word = el('span', ''); word.className = 'w';
+      const inside = list.filter(c => c.at >= at && c.at < end), cuts = [...new Set([at, ...inside.map(c => c.at)])];
+      cuts.forEach((from, k) => {
+        const seg = el('span', ''), here = inside.filter(c => c.at === from);
+        seg.className = 's';
+        here.slice(0, -1).forEach(c => { const o = el('span', ''); o.className = 's'; o.append(put(c), '\u00a0'); word.append(o); });
+        if (here.length) seg.append(put(here[here.length - 1]));
+        seg.append(line.text.slice(from, cuts[k + 1] ?? end));
+        word.append(seg);
+      });
+      p.append(word); at = end;
+    }
+    for (const c of list.filter(c => c.at >= line.text.length)) { const o = el('span', ''); o.className = 's'; o.append(put(c), '\u00a0'); p.append(' ', o); }
+    box.append(p);
+  }
+  return box;
+}
+function stepper(label, less, value, more, onStep) {
+  const s = el('span', ''), a = el('button', less[0]), b = el('button', more[0]), o = el('output', value);
+  a.setAttribute('aria-label', less[1]); b.setAttribute('aria-label', more[1]);
+  a.onclick = () => { onStep(-1, o); }; b.onclick = () => { onStep(1, o); };
+  s.setAttribute('role', 'group'); s.setAttribute('aria-label', label); s.append(a, o, b);
+  return s;
+}
+let size = Math.min(34, Math.max(14, +remember('textSize') || 18));
+const keyLabel = () => keyShift ? `Key ${keyShift > 0 ? '+' : '−'}${Math.abs(keyShift)}` : 'Key';
+function drawSong() {
+  const song = current;
+  song.set = [...new Set(song.base.map(inKey))];
+  const by = el('p', `${song.a} · `), level = el('b', song.l), tools = el('div', ''), pick = el('select', ''), grid = el('div', ''), key = el('p', '');
+  by.id = 'by'; level.style.color = `var(--${song.l})`; by.append(level);
+  pick.setAttribute('aria-label', 'Your guitar');
+  for (const g of GUITARS) pick.append(new Option(g.label, g.id, false, g === guitar));
+  pick.onchange = () => { useGuitar(GUITARS.find(g => g.id === pick.value)); remember('instrument', guitar.id); target = null; drawSong(); };
+  tools.id = 'tools';
+  tools.append(pick,
+    stepper('Text size', ['A−', 'Smaller text'], 'Text', ['A+', 'Bigger text'], d => { size = Math.min(34, Math.max(14, size + 2 * d)); remember('textSize', size); $('sheet').style.setProperty('--size', size + 'px'); }),
+    stepper('Key', ['−', 'Lower key'], keyLabel(), ['+', 'Higher key'], d => {
+      keyShift = keyShift + d; if (Math.abs(keyShift) > 6) keyShift = 0;
+      remember('key-' + song.p, keyShift); target = null; drawSong();
+    }));
+  $('sheet').style.setProperty('--size', size + 'px');
+  grid.id = 'chords'; grid.append(...song.set.map(diagram));
+  key.id = 'key';
+  key.innerHTML = COLOURS.slice(1).map((c, i) => `<b style="background:${c}">${i + 1}</b> ${['index', 'middle', 'ring', 'little'][i]}`).join(' &nbsp;') + '<br>× don’t play &nbsp; ○ play open';
+  $('sheet').replaceChildren(el('h1', song.t), by, tools, grid, key, wordsFor(lines));
+  $('strip').replaceChildren(...song.set.map(diagram)); $('strip').dataset.key = '';
+  if (mic) resetListener();
+  updateStrip();
+}
+
+/* ---------- Diagrams that stay in view while reading ---------- */
+let hideChords = remember('hideChords') === '1';
+function updateStrip() {
+  const grid = $('chords'), bar = $('bar').getBoundingClientRect().bottom;
+  const past = !!grid && grid.getBoundingClientRect().bottom < bar + 30, all = [...$('strip').children];
+  $('hide').hidden = !past;
+  $('hide').textContent = hideChords ? 'Show chords' : 'Hide chords';
+  $('strip').hidden = !past || hideChords;
+  if ($('strip').hidden || all.length <= 4) return;
+  // Many chords: show the ones used in the lines on screen now.
+  const top = bar + $('strip').offsetHeight - 10, bottom = $('listen').getBoundingClientRect().top, found = [];
+  for (const m of marks) { const b = m.el.getBoundingClientRect(); if (b.bottom > top && b.top < bottom) found.push(m.name); }
+  if (!found.length) return;
+  // More than fit: put them in playing order, so the next ones are always in view.
+  const next = [...new Set(found)], key = next.length > 5 ? next.join() : [...next].sort().join();
+  if (key === $('strip').dataset.key) return;
+  $('strip').dataset.key = key; $('strip').scrollLeft = 0;
+  for (const c of all) { const k = next.indexOf(c.dataset.chord); c.style.display = k < 0 ? 'none' : ''; c.style.order = next.length > 5 ? k : 0; }
+}
+let waiting = false;
+const queueStrip = () => { if (!waiting) { waiting = true; requestAnimationFrame(() => { waiting = false; if (!$('song').hidden) updateStrip(); }); } };
+addEventListener('scroll', queueStrip, { passive: true });
+addEventListener('resize', queueStrip);
+$('hide').onclick = () => { hideChords = !hideChords; remember('hideChords', hideChords ? '1' : '0'); updateStrip(); };
+
+CHORDENGINE
+/* ---------- Microphone ---------- */
+let mic = null, starting = false, listener = null, doing = '', target = null;   // doing: 'check' or 'follow'. target: the chord being practised
+const say = (title, more = '', state = '') => {
+  if ($('verdict').dataset.t === title + more + state) return;
+  $('verdict').dataset.t = title + more + state;
+  $('verdict').replaceChildren(...(title ? [el('b', title), el('small', more)] : []));
+  $('listen').className = state;
+};
+const diagrams = () => document.querySelectorAll('#chords svg, #strip svg');
+function mark(name, state) {
+  for (const c of diagrams()) {
+    const same = !!name && sameShape(c.dataset.chord, name);        // some shapes match on fewer strings, such as E and E7 on a Loog
+    for (const k of ['heard', 'right', 'almost']) c.classList.toggle(k, same && k === state);
+  }
+}
+const showAim = name => { for (const c of diagrams()) c.classList.toggle('aim', c.dataset.chord === name); };
+function resetListener() {
+  listener = new ChordListener(mic.ctx.sampleRate, guitar.open, shapes);
+  mic.strum = mic.waiting = 0; mic.seen = []; mic.guess = []; tunings = {}; $('tune').hidden = true;
+  mark(null); showAim(target);
+  if (doing === 'follow') startFollowing(); else invite();
+}
+const invite = () => say(target ? `Play ${target}` : 'Strum a chord', target ? 'Tap it again to check any chord' : 'Or tap a chord above to practise it');
+async function startMic(what) {
+  if (what === 'check') stopFollowing();
+  doing = what;
+  if (mic) { resetListener(); return; }
+  if (starting) return;
+  starting = true; $('check').disabled = $('followBtn').disabled = true;
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  let stream = null;
+  try {
+    ctx.resume();
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    await ctx.resume();
+    if (!current || !lines || document.hidden) throw new Error('left');
+    const source = ctx.createMediaStreamSource(stream), analyser = ctx.createAnalyser();
+    analyser.fftSize = 16384;
+    source.connect(analyser);
+    mic = { ctx, stream, source, analyser, data: new Float32Array(16384) };
+    stream.getAudioTracks()[0].onended = stopMic;
+    $('stop').hidden = false; $('check').hidden = $('followBtn').hidden = true;
+    resetListener();
+    mic.timer = setInterval(tick, 50);
+  } catch (e) {
+    stream?.getTracks().forEach(t => t.stop()); ctx.close();
+    if (e.message !== 'left') say('Microphone is off', e.name === 'NotAllowedError' ? 'Allow it in your browser’s site settings' : e.name === 'NotFoundError' ? 'No microphone was found on this device' : 'Another app may be using it');
+  } finally { starting = false; $('check').disabled = $('followBtn').disabled = false; }
+}
+function stopMic() {
+  stopFollowing();
+  if (!mic) return;
+  clearInterval(mic.timer);
+  mic.stream.getTracks().forEach(t => { t.onended = null; t.stop(); });
+  mic.ctx.close(); mic = listener = null; doing = '';
+  $('stop').hidden = true; $('check').hidden = $('followBtn').hidden = false; $('tune').hidden = true;
+  mark(null); say('');
+}
+$('check').onclick = () => startMic('check');
+$('followBtn').onclick = () => { target = null; showAim(null); startMic('follow'); };
+$('stop').onclick = stopMic;
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopMic(); });
+document.addEventListener('click', e => {
+  const c = e.target.closest?.('#chords svg, #strip svg'), b = e.target.closest?.('#words b');
+  if (b) { const i = steps.findIndex(s => s.els.includes(b)); if (follower && i >= 0) { follower.go(i); showStep(); } return; }   // jump to here
+  if (!c || doing === 'follow') return;
+  // Tap a diagram to practise that chord; tap it again to go back to any chord.
+  target = target === c.dataset.chord ? null : c.dataset.chord;
+  showAim(target);
+  if (mic) resetListener(); else startMic('check');
+});
+function tick() {
+  const m = mic, now = performance.now(), x = m.data, n = x.length, rate = m.ctx.sampleRate, tenth = Math.round(rate / 10);
+  const rms = (from, to) => { let s = 0; for (let i = from; i < to; i++) s += x[i] * x[i]; return Math.sqrt(s / (to - from)); };
+  m.analyser.getFloatTimeDomainData(x);
+  const level = rms(n - tenth, n);
+  $('listen').style.setProperty('--level', Math.min(1, Math.max(0, 1 + Math.log10(level + 1e-6) / 3)).toFixed(2));
+  m.floor = Math.min(level, 0.003, (m.floor ?? 0.001) * 1.002);          // capped, or steady playing would slowly count as noise
+  const loud = level > Math.max(0.002, m.floor * 2);
+  if (doing === 'follow') { if (loud && follower?.hear(listener.fits(x))) showStep(); return; }
+  // A jump in loudness is a new strum.
+  if (level > 0.003 && level > rms(n - 2 * tenth, n - tenth) * 1.7) { if (now - m.strum > 150) { m.strum = now; m.waiting ||= now; m.seen = []; m.guess = []; m.done = false; } }
+  if (!m.strum) return;
+  const since = now - m.strum, full = listener.size / rate * 1000 + 40, half = listener.quickSize / rate * 1000 + 40;
+  if (!loud) { m.waiting = 0; if (since > 6000) { m.strum = 0; mark(null); invite(); } return; }
+  // When strumming without a pause there is never a clean gap, so check now and then anyway.
+  const steady = m.waiting && now - m.waiting > 800;
+  if (m.done || (since < half && !steady)) return;
+  if (since < full && !steady) {
+    m.guess.push(listener.quick(x, current.set));
+    const g = m.guess[m.guess.length - 1];
+    if (g && m.guess[m.guess.length - 2] === g && has(g) && (!target || sameShape(g, target))) { mark(g, 'heard'); say(target || g, 'Keep it ringing…'); }
+    return;
+  }
+  m.waiting = 0;
+  const h = listener.hear(x, current.set, target);
+  m.seen.push(h);
+  const votes = m.seen.filter(v => v.name === h.name), sure = h.name && !h.missed && !h.problems.length && m.guess.includes(h.name);
+  if (votes.length < 2 && !sure) return;
+  m.done = votes.length >= 2 || sure;
+  if (!h.name) { mark(null); say('Not sure', 'Strum once more, a bit slower'); return; }
+  if (h.missed) { mark(null); say(`Not ${target} yet`, `That sounds more like ${h.name}`); return; }
+  if (!has(h.name)) { mark(null); say(`That sounds like ${h.name}`, 'It isn’t in this song'); return; }
+  noteTuning(h.tuning || []);
+  // Only complain about something heard every time.
+  const problems = h.problems.filter(p => votes.every(v => v.problems.some(q => q.string === p.string && q.kind === p.kind)));
+  const state = problems.length ? 'almost' : 'right', name = target || h.name;
+  mark(name, state);
+  say(problems.length ? `${name}: almost` : `${name} ✓`, problems.length ? advice(problems[0]) : 'Sounds right', state);
+}
+/* Strings are counted the usual way: 1 is the thinnest. */
+const stringName = s => { const n = guitar.open.length, k = n - s; return `String ${k}${k === 1 ? ' (thinnest)' : k === n && guitar.id !== 'toy-uke' ? ' (thickest)' : ''}`; };
+function advice(p) {
+  if (p.string < 0) return 'One note sounds wrong. Check your fingers';
+  const s = stringName(p.string);
+  return p.kind === 'quiet' ? `${s} isn’t ringing` : p.kind === 'open' ? `${s} isn’t pressed down` : p.kind === 'tune' ? `${s} is out of tune` : `Don’t play s${s.slice(1)}`;
+}
+
+/* A guitar that is out of tune makes good chords sound wrong, so say so. Needs three strums that agree. */
+let tunings = {};
+function noteTuning(list) {
+  for (const t of list) { const a = tunings[t.string] ??= []; a.push(t.cents); if (a.length > 5) a.shift(); }
+  const off = Object.entries(tunings).filter(([, a]) => a.length >= 3).map(([s, a]) => [+s, [...a].sort((p, q) => p - q)[a.length >> 1]]).filter(([, c]) => Math.abs(c) > 20);
+  $('tune').hidden = !off.length;
+  if (!off.length) return;
+  const [s, c] = off.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0], way = c < 0 ? 'flat' : 'sharp';
+  const whole = off.length >= 3 && off.every(o => o[1] * c > 0);
+  $('tune').textContent = `${whole ? 'Your guitar' : stringName(s)} sounds ${way}. Tune it →`;
+  $('tune').href = whole ? './' : `./#string-${s + 1}`;
+}
+
+/* ---------- Follow along ---------- */
+let follower = null, steps = [], handsOff = 0;
+for (const e of ['touchmove', 'wheel']) addEventListener(e, () => { handsOff = performance.now(); }, { passive: true });
+function startFollowing() {
+  steps = [];
+  for (const m of marks) { const s = steps[steps.length - 1]; if (s && sameShape(s.name, m.name)) s.els.push(m.el); else steps.push({ name: m.name, els: [m.el] }); }
+  follower = new ChordFollower(steps.map(s => s.name), sameShape);
+  handsOff = 0; showStep();
+}
+function stopFollowing() {
+  follower = null; steps = [];
+  for (const m of marks) m.el.classList.remove('now', 'next');
+}
+function showStep() {
+  const i = follower.at, now = steps[i], next = steps[i + 1];
+  for (const m of marks) { m.el.classList.toggle('now', !!now?.els.includes(m.el)); m.el.classList.toggle('next', !!next?.els.includes(m.el)); }
+  mark(now?.name, 'right'); showAim(next && !sameShape(next.name, now?.name) ? next.name : null);
+  say(now ? now.name : `Play ${next?.name ?? ''}`, next ? (now ? `Next: ${next.name}` : 'Tap any chord in the words to start there') : 'Last chord', now ? 'right' : '');
+  // Keep the next chord just above the middle, unless the reader has just scrolled by hand.
+  const el_ = (next || now)?.els[0];
+  if (el_ && performance.now() - handsOff > 3000) {
+    const top = $('bar').getBoundingClientRect().bottom + (hideChords ? 0 : 118), space = $('listen').getBoundingClientRect().top - top;
+    scrollTo({ top: scrollY + el_.getBoundingClientRect().top - top - space * .38, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+}
+
+/* ---------- Opening a song ---------- */
+let listScroll = 0, wakeLock, shown = 0;
+async function show() {
+  const p = +location.hash.slice(1), song = SONGS.find(s => s.p === p);
+  shown = p; current = song || null; lines = null; target = null;
+  stopMic();
+  document.body.classList.toggle('reading', !!song && !!bytes);
+  $('strip').replaceChildren(); $('strip').hidden = $('hide').hidden = true; $('listen').hidden = true;
+  if (!song) {
+    if (!$('song').hidden) { $('song').hidden = true; $('list').hidden = false; scrollTo(0, listScroll); }
+    wakeLock?.release().catch(() => {}); wakeLock = null;
+    return;
+  }
+  if (!bytes) { pending = p; history.replaceState(null, '', location.pathname); showBook(true); scrollTo(0, 0); $('file').focus(); return; }
+  if ($('song').hidden) listScroll = scrollY;
+  $('list').hidden = true; $('song').hidden = false; scrollTo(0, 0);
+  $('sheet').replaceChildren(el('p', 'Opening…'));
+  try {
+    const found = await readSong(song);
+    if (shown !== p) return;
+    if (found) {
+      lines = found; keyShift = +remember('key-' + p) || 0;
+      $('listen').hidden = false;
+      drawSong();
+    } else await wholePage(song);
+    navigator.wakeLock?.request('screen').then(w => { if (shown === p) wakeLock = w; else w.release(); }).catch(() => {});
+  } catch (e) { console.warn(e); if (shown === p) $('sheet').replaceChildren(el('p', 'This page couldn’t be opened. Go back and choose the songbook PDF again.')); }
+}
+/* A page that isn't laid out as expected is simply shown as it is. */
+async function wholePage(song) {
+  const page = await (await openBook()).getPage(song.p), c = document.createElement('canvas'), scale = $('sheet').clientWidth / page.view[2] * Math.min(3, devicePixelRatio || 1), viewport = page.getViewport({ scale });
+  c.width = viewport.width; c.height = viewport.height;
+  await page.render({ canvas: c, viewport }).promise;
+  if (shown === song.p) $('sheet').replaceChildren(el('p', `Page ${song.p} of this PDF isn’t laid out as “${song.t}”. The song list may be from a different version of the songbook.`), c);
+}
+$('back').onclick = () => { if (history.state?.in) history.back(); else location.hash = ''; };
+addEventListener('hashchange', () => show());
+
+draw();
+try { bytes = await store('readonly', s => s.get('book')) || null; } catch {}
+showBook(!bytes);
+show();
+navigator.serviceWorker?.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
