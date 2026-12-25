@@ -45,6 +45,22 @@ li i { font-style: normal; font-size: 14px; font-weight: 600; }
 #sheet h1 { font-size: 26px; line-height: 1.15; margin: 8px 0 2px; }
 #sheet h1 + p { color: var(--soft); margin: 0 0 14px; }
 #chords { display: grid; gap: 10px 6px; }
+#chords canvas, #strip canvas { border-radius: 12px; outline: 4px solid transparent; outline-offset: -1px; }
+#chords canvas { cursor: pointer; }
+#chords canvas.aim, #strip canvas.aim { outline-color: #1f6fd8; }
+#chords canvas.right, #strip canvas.right { outline-color: #12824a; }
+#chords canvas.almost, #strip canvas.almost { outline-color: #d9731a; }
+#guitar { min-height: 44px; margin: 0 0 12px; padding: 0 14px; border: 0; border-radius: 99px; background: var(--quiet); color: inherit; font: inherit; font-weight: 600; }
+#listen { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 12px; align-items: center; justify-content: center; min-height: 72px; padding: 10px 16px; background: #fff; border-top: 1px solid #e6eaea; z-index: 2; }
+#listen button { min-height: 50px; padding: 0 24px; border-radius: 99px; background: var(--ink); color: #fff; font-weight: 600; }
+#listen.on button { background: linear-gradient(90deg, #b9dfc8 calc(var(--level, 0) * 100%), var(--quiet) 0); color: var(--ink); }
+#verdict { flex: 1; max-width: 480px; line-height: 1.25; }
+#verdict b { display: block; font-size: 21px; }
+#verdict small { font-size: 14px; color: var(--soft); }
+#listen.right #verdict b { color: #12824a; }
+#listen.almost #verdict b { color: #b85c0e; }
+#listen:not(.on) #verdict:empty { display: none; }
+.reading main { padding-bottom: 110px; }
 #key { color: var(--soft); font-size: 14px; margin: 12px 0 0; padding-bottom: 12px; border-bottom: 1px solid #e6eaea; }
 #key b { display: inline-block; width: 19px; border-radius: 50%; color: #fff; font-size: 13px; text-align: center; }
 nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; background: #fff; border-top: 1px solid #e6eaea; z-index: 2; }
@@ -71,6 +87,7 @@ nav a[aria-current] { color: var(--ink); font-weight: 650; }
   <div id="song" hidden>
     <div id="bar"><button id="back">← Songs</button><button id="hide" hidden></button><div id="strip" aria-hidden="true" hidden></div></div>
     <div id="sheet" role="document"></div>
+    <div id="listen"><div id="verdict" role="status"></div><button id="mic">Check my chords</button></div>
   </div>
 </main>
 <nav><a href="./">Tuner</a><a href="songs.html" aria-current="page">Songs</a></nav>
@@ -190,11 +207,275 @@ $('hide').onclick = () => {
   updateStrip();
 };
 
+/* ---------- Which guitar ---------- */
+const SHAPES6 = {"A":[-1,0,2,2,2,0],"A7":[-1,0,2,0,2,0],"Ab":[4,6,6,5,4,4],"Abm":[4,6,6,4,4,4],"Am":[-1,0,2,2,1,0],"B":[-1,2,4,4,4,2],"B7":[-1,2,1,2,0,2],"Bb":[-1,1,3,3,3,1],"Bb7":[-1,1,3,1,3,1],"Bbm":[-1,1,3,3,2,1],"Bm":[-1,2,4,4,3,2],"C":[-1,3,2,0,1,0],"C#":[-1,4,6,6,6,4],"C#7":[-1,4,6,4,6,4],"C#m":[-1,4,6,6,5,4],"C7":[-1,3,2,3,1,0],"Cm":[-1,3,5,5,4,3],"D":[-1,-1,0,2,3,2],"D7":[-1,-1,0,2,1,2],"Ddim":[-1,-1,0,1,0,1],"Dm":[-1,-1,0,2,3,1],"E":[0,2,2,1,0,0],"E7":[0,2,0,1,0,0],"Eb":[-1,6,8,8,8,6],"Eb7":[-1,6,8,6,8,6],"Ebdim":[-1,-1,1,2,1,2],"Ebm":[-1,6,8,8,7,6],"Edim":[-1,-1,2,3,2,3],"Em":[0,2,2,0,0,0],"F":[1,3,3,2,1,1],"F#":[2,4,4,3,2,2],"F#7":[2,4,2,3,2,2],"F#m":[2,4,4,2,2,2],"F7":[1,3,1,2,1,1],"Fm":[1,3,3,1,1,1],"G":[3,2,0,0,0,3],"G7":[3,2,0,0,0,1],"Gm":[3,5,5,3,3,3]};                         // fret for each string, low to high; -1 = not played
+const GUITARS = {
+  gl1: { label: 'Yamaha GL1', open: [45, 50, 55, 60, 64, 69], shapes: SHAPES6 },
+  guitar: { label: 'Standard guitar', open: [40, 45, 50, 55, 59, 64], shapes: SHAPES6 },
+  // A Loog is a guitar's three thinnest strings, so it uses that part of each shape.
+  loog: { label: 'Loog Mini', open: [55, 59, 64], shapes: Object.fromEntries(Object.entries(SHAPES6).map(([k, f]) => [k, f.slice(3)])) },
+};
+let guitar = 'gl1';
+try { const g = localStorage.getItem('instrument'); if (GUITARS[g]) guitar = g; } catch {}
+function guitarPicker() {
+  const pick = el('select', '');
+  pick.id = 'guitar'; pick.setAttribute('aria-label', 'Your guitar');
+  for (const [id, g] of Object.entries(GUITARS)) pick.append(new Option(g.label, id, false, id === guitar));
+  pick.onchange = () => {
+    guitar = pick.value;
+    try { localStorage.setItem('instrument', guitar); } catch {}      // the tuner uses the same choice
+    show(true);
+  };
+  return pick;
+}
+/* A three-string diagram for the Loog, in the songbook's style. */
+function loogDiagram(name, width, dpr) {
+  const frets = GUITARS.loog.shapes[name], c = document.createElement('canvas'), g = c.getContext('2d');
+  c.width = Math.round(width * dpr); c.height = Math.round(width * 1.32 * dpr); c.style.width = width + 'px';
+  g.scale(c.width / 64, c.width / 64);
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 90);
+  g.textAlign = 'center'; g.fillStyle = '#0b4aa2'; g.font = '700 15px Arial, sans-serif'; g.fillText(name, 32, 14);
+  const pressed = frets.filter(f => f > 0), base = Math.max(...frets) > 4 ? Math.min(...pressed) : 1;
+  const x = s => 16 + s * 16, top = 30, step = 12;
+  g.strokeStyle = '#c9cfd6'; g.lineWidth = .7;
+  for (let f = 1; f <= 4; f++) { g.beginPath(); g.moveTo(16, top + f * step); g.lineTo(48, top + f * step); g.stroke(); }
+  g.strokeStyle = '#5d6875';
+  frets.forEach((f, s) => { g.lineWidth = 1.4 - s * .35; g.beginPath(); g.moveTo(x(s), top); g.lineTo(x(s), top + 4 * step); g.stroke(); });
+  if (base === 1) { g.fillStyle = '#1d2530'; g.fillRect(15, top - 2, 34, 2.4); }
+  frets.forEach((f, s) => {
+    g.beginPath();
+    if (f > 0) { g.fillStyle = '#1f6fd8'; g.arc(x(s), top + (f - base + .5) * step, 4.6, 0, 7); g.fill(); }
+    else { g.strokeStyle = '#1d2530'; g.lineWidth = .9; g.arc(x(s), top - 6, 2.2, 0, 7); g.stroke(); }
+  });
+  if (base > 1) { g.fillStyle = '#c62f2f'; g.font = '700 7.5px Arial, sans-serif'; g.fillText('starts at fret ' + base, 32, top + 4 * step + 10); }
+  return c;
+}
+
+/* ---------- Chord listener ----------
+   Knows which notes a chord shape should make on this guitar, then checks what it hears:
+   which shape fits best, whether each string is ringing, and whether a wrong note is sounding. */
+const midiHz = m => 440 * 2 ** ((m - 69) / 12);
+const PARTIALS = [0, 12, 19, 24, 28, 31, 34, 36];       // a string's overtones, in semitones above it
+const LOW = 38, HIGH = 101;
+
+class ChordListener {
+  /* open: the open strings as MIDI notes, low to high. shapes: { name: [fret per string, -1 = not played] } */
+  constructor(rate, open, shapes) {
+    this.rate = rate; this.open = open; this.size = 16384;
+    this.window = Float32Array.from({ length: this.size }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / this.size));
+    this.chords = Object.entries(shapes).map(([name, frets]) => {
+      const notes = frets.map((f, s) => f < 0 ? null : open[s] + f), sounding = notes.filter(n => n !== null);
+      return { name, frets, notes, sounding, template: this.template(sounding) };
+    });
+  }
+  template(notes) {
+    const t = new Float32Array(HIGH - LOW);
+    for (const n of notes) PARTIALS.forEach((p, h) => { const k = n + p - LOW; if (k < t.length) t[k] += this.pickup(n + p) / (h + 1) ** 1.2; });
+    for (let i = 0; i < t.length; i++) t[i] = Math.sqrt(t[i]);
+    return unit(t);
+  }
+  pickup(m) { const f = midiHz(m); return 1 / (1 + (130 / f) ** 2); }   // phone microphones hear little below 130 Hz
+
+  /* x: the newest `size` samples. names: the chords worth naming first (this song's).
+     target: the chord being practised, if one was chosen. */
+  hear(x, names, target = null) {
+    const mags = spectrum(x, this.window), bin = this.rate / this.size;
+    const peak = (hz, cents) => {
+      let best = 0; const a = Math.max(1, Math.floor(hz * 2 ** (-cents / 1200) / bin)), b = Math.ceil(hz * 2 ** (cents / 1200) / bin);
+      for (let i = a; i <= b; i++) if (mags[i] > best) best = mags[i];
+      return best;
+    };
+    // The guitar may be a little sharp or flat overall: find the shift that fits best.
+    let shift = 0, most = 0;
+    for (let c = -40; c <= 40; c += 10) {
+      let sum = 0;
+      for (let m = 52; m < 84; m++) sum += peak(midiHz(m + c / 100), 12) ** 2;
+      if (sum > most) { most = sum; shift = c; }
+    }
+    const level = Float32Array.from({ length: HIGH - LOW }, (_, i) => peak(midiHz(LOW + i + shift / 100), 32));
+    const heard = unit(level.map(Math.sqrt));
+    const ranked = this.chords.map(c => ({ c, fit: dot(heard, c.template) + (names.includes(c.name) ? 0.015 : 0) })).sort((a, b) => b.fit - a.fit);
+    const top = ranked[0];
+    if (target) {
+      const aim = ranked.find(r => r.c.name === target), same = String(aim.c.frets) === String(top.c.frets);
+      if (top.fit < 0.72) return { name: null, fit: top.fit, problems: [] };
+      if (same) return { name: target, fit: aim.fit, ...this.check(aim.c, level) };
+      if (aim.fit < top.fit - 0.16) return { name: top.c.name, fit: top.fit, problems: [], missed: true };
+      const { problems } = this.check(aim.c, level);
+      return { name: target, fit: aim.fit, problems: problems.length ? problems : [{ string: -1, kind: 'wrong' }] };
+    }
+    if (top.fit < 0.72) return { name: null, fit: top.fit, problems: [] };
+    return { name: top.c.name, fit: top.fit, ...this.check(top.c, level) };
+  }
+
+  /* Is every string ringing, and nothing else? Only says so when the sound really shows it. */
+  check(chord, level) {
+    const at = m => m >= LOW && m < HIGH ? level[m - LOW] / this.pickup(m) : 0;
+    const strength = chord.sounding.map(at).sort((a, b) => a - b), usual = strength[strength.length >> 1];
+    const problems = [];
+    chord.notes.forEach((n, s) => {
+      if (n === null || midiHz(n) < 105) return;
+      // An overtone of a lower string can hide a silent one, so don't judge those.
+      if (chord.sounding.some(o => o < n && PARTIALS.includes(n - o))) return;
+      if (chord.sounding.filter(o => o === n).length > 1) return;
+      if (at(n) < usual * 0.07) problems.push({ string: s, kind: 'quiet' });
+    });
+    for (let s = 0; s < this.open.length; s++) {
+      const o = this.open[s];
+      if (chord.frets[s] === 0 || chord.sounding.includes(o) || midiHz(o) < 105) continue;
+      if (chord.sounding.some(n => PARTIALS.includes(o - n)) || chord.sounding.some(n => Math.abs(n - o) === 1 && at(n) > at(o) * 2)) continue;
+      const own = chord.notes[s];
+      if (own !== null && at(own) > at(o) * 0.7) continue;            // its fretted note is clearly there
+      if (at(o) > usual * 0.45) problems.push({ string: s, kind: chord.frets[s] < 0 ? 'extra' : 'open' });
+    }
+    // A strong note that isn't in the chord at all, whichever string it comes from.
+    if (!problems.some(p => p.kind !== 'quiet')) {
+      const classes = new Set(chord.sounding.map(n => n % 12));
+      for (let m = this.open[0]; m <= this.open[this.open.length - 1] + 7; m++) {
+        if (midiHz(m) < 105 || classes.has(m % 12) || chord.sounding.some(n => PARTIALS.includes(m - n))) continue;
+        if (at(m) > usual * 0.6 && at(m) > at(m - 1) && at(m) > at(m + 1)) { problems.push({ string: -1, kind: 'wrong' }); break; }
+      }
+    }
+    // A string that rings open is also missing its fretted note: say it once.
+    return { problems: problems.filter(p => p.kind !== 'quiet' || !problems.some(q => q.string === p.string && q.kind === 'open')) };
+  }
+}
+function unit(v) { let s = 0; for (const x of v) s += x * x; s = Math.sqrt(s) || 1; return v.map(x => x / s); }
+function dot(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; }
+/* Strength of each frequency (a standard fast Fourier transform). */
+function spectrum(x, window) {
+  const n = window.length, re = new Float32Array(n), im = new Float32Array(n), out = new Float32Array(n / 2);
+  for (let i = 0, j = 0; i < n; i++) {
+    re[j] = x[i] * window[i];
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const half = len / 2, step = -2 * Math.PI / len;
+    for (let k = 0; k < half; k++) {
+      const c = Math.cos(step * k), s = Math.sin(step * k);
+      for (let i = k; i < n; i += len) {
+        const j = i + half, a = re[j] * c - im[j] * s, b = re[j] * s + im[j] * c;
+        re[j] = re[i] - a; im[j] = im[i] - b; re[i] += a; im[i] += b;
+      }
+    }
+  }
+  for (let i = 0; i < n / 2; i++) out[i] = Math.hypot(re[i], im[i]);
+  return out;
+}
+/* ---------- Check my chords ---------- */
+let mic = null, starting = false, listener = null, current = null;       // current: the song on screen
+const say = (title, more = '', state = '') => {
+  if ($('verdict').dataset.t === title + more) return;
+  $('verdict').dataset.t = title + more;
+  $('verdict').replaceChildren(...(title ? [el('b', title), el('small', more)] : []));
+  $('listen').className = (mic ? 'on ' : '') + state;
+};
+function mark(name, state) {
+  const shape = name && String(GUITARS[guitar].shapes[name]);
+  for (const c of document.querySelectorAll('#chords canvas, #strip canvas')) {
+    const same = shape && String(GUITARS[guitar].shapes[c.dataset.chord]) === shape;   // e.g. E and E7 on a Loog
+    c.classList.toggle('right', !!same && state === 'right');
+    c.classList.toggle('almost', !!same && state === 'almost');
+  }
+}
+function resetListener() {
+  listener = mic && new ChordListener(mic.ctx.sampleRate, GUITARS[guitar].open, GUITARS[guitar].shapes);
+  mark(null);
+  if (mic) invite();
+}
+/* Tap a diagram to practise that chord; tap it again to go back to any chord. */
+let target = null;
+function aim(name) {
+  target = name;
+  for (const c of document.querySelectorAll('#chords canvas, #strip canvas')) c.classList.toggle('aim', c.dataset.chord === name);
+  mark(null);
+  if (mic) { mic.strum = 0; mic.seen = []; invite(); }
+}
+const invite = () => say(target ? `Play ${target}` : 'Strum a chord', target ? 'Tap it again to check any chord' : 'Or tap a chord above to practise it');
+document.addEventListener('click', e => {
+  const c = e.target.closest?.('#chords canvas, #strip canvas');
+  if (!c) return;
+  aim(target === c.dataset.chord ? null : c.dataset.chord);
+  startMic();
+});
+/* Strings are counted the usual way: 1 is the thinnest. */
+function advice(problems) {
+  if (problems[0].string < 0) return 'One note sounds wrong. Check your fingers';
+  const n = GUITARS[guitar].open.length, p = problems[0], s = n - p.string;
+  const end = s === 1 ? ' (thinnest)' : s === n ? ' (thickest)' : '';
+  return p.kind === 'quiet' ? `String ${s}${end} isn’t ringing` : p.kind === 'open' ? `String ${s}${end} isn’t pressed down` : `Don’t play string ${s}${end}`;
+}
+async function startMic() {
+  if (mic || starting) return;
+  starting = true; $('mic').disabled = true;
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  let stream = null;
+  try {
+    ctx.resume();
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    await ctx.resume();
+    if (!current || document.hidden) throw new Error('left');
+    const source = ctx.createMediaStreamSource(stream), analyser = ctx.createAnalyser();
+    analyser.fftSize = 16384;
+    source.connect(analyser);
+    mic = { ctx, stream, source, analyser, data: new Float32Array(16384) };
+    stream.getAudioTracks()[0].onended = stopMic;
+    $('mic').textContent = 'Stop';
+    resetListener();
+    mic.timer = setInterval(listen, 100);
+  } catch (e) {
+    stream?.getTracks().forEach(t => t.stop()); ctx.close();
+    if (e.message !== 'left') say('Microphone is off', e.name === 'NotAllowedError' ? 'Allow it in your browser’s site settings, then try again' : e.name === 'NotFoundError' ? 'No microphone was found on this device' : 'Another app may be using it');
+  } finally { starting = false; $('mic').disabled = false; }
+}
+function stopMic() {
+  if (!mic) return;
+  clearInterval(mic.timer);
+  mic.stream.getTracks().forEach(t => { t.onended = null; t.stop(); });
+  mic.ctx.close(); mic = listener = null;
+  $('mic').textContent = 'Check my chords';
+  mark(null); say('');
+}
+$('mic').onclick = () => mic ? stopMic() : startMic();
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopMic(); });
+
+function listen() {
+  const m = mic, now = performance.now(), x = m.data, rms = (from, to) => { let s = 0; for (let i = from; i < to; i++) s += x[i] * x[i]; return Math.sqrt(s / (to - from)); };
+  m.analyser.getFloatTimeDomainData(x);
+  const n = x.length, tenth = Math.round(m.ctx.sampleRate / 10), level = rms(n - tenth, n);
+  $('listen').style.setProperty('--level', Math.min(1, Math.max(0, 1 + Math.log10(level + 1e-6) / 3)).toFixed(2));
+  m.floor = Math.min(level, (m.floor ?? 0.001) * 1.02);
+  // A jump in loudness is a new strum. Wait until the listening window holds only that strum.
+  if (level > 0.003 && level > rms(n - 2 * tenth, n - tenth) * 1.7) { m.strum = now; m.seen = []; }
+  if (!m.strum) return;
+  if (level < Math.max(0.002, m.floor * 2)) { if (now - m.strum > 6000) { m.strum = 0; mark(null); invite(); } return; }
+  // When strumming without a pause there is never a clean gap, so check anyway now and then.
+  if (now - m.strum < n / m.ctx.sampleRate * 1000 + 60 && now - (m.checked || 0) < 700) return;
+  if (m.seen?.length >= 4) return;                    // judged: later on the strings fade unevenly
+  m.checked = now;
+  const h = listener.hear(x, current.set, target);
+  (m.seen ??= []).push(h);
+  const votes = m.seen.filter(v => v.name === h.name);
+  if (votes.length < 2) return;
+  if (!h.name) { mark(null); say('Not sure', 'Strum once more, a bit slower'); return; }
+  if (h.missed) { mark(null); say(`Not ${target} yet`, `That sounds more like ${h.name}`); return; }
+  if (!current.set.includes(h.name) && !current.set.some(c => String(GUITARS[guitar].shapes[c]) === String(GUITARS[guitar].shapes[h.name]))) { mark(null); say(`That sounds like ${h.name}`, 'It isn’t in this song'); return; }
+  // Only complain about something heard every time.
+  const problems = h.problems.filter(p => votes.every(v => v.problems.some(q => q.string === p.string && q.kind === p.kind)));
+  const state = problems.length ? 'almost' : 'right';
+  mark(h.name, state);
+  say(problems.length ? `${h.name}: almost` : `${h.name} ✓`, problems.length ? advice(problems) : 'Sounds right', state);
+}
+
 /* ---------- One song, its columns stacked to fit a phone ---------- */
 let listScroll = 0, wakeLock, shown = 0;
-async function show() {
+async function show(keepPlace) {
   const p = +location.hash.slice(1), song = SONGS.find(s => s.p === p);
-  shown = p;
+  shown = p; current = song || null;
+  if (keepPlace !== true) target = null;
+  if (!song) stopMic(); else if (mic) resetListener();
   document.body.classList.toggle('reading', !!song && !!bytes);
   strip = []; marks = []; $('strip').replaceChildren(); $('strip').dataset.key = ''; $('strip').hidden = $('hide').hidden = true;
   if (!song) {
@@ -204,7 +485,8 @@ async function show() {
   }
   if (!bytes) { pending = p; history.replaceState(null, '', location.pathname); showBook(true); scrollTo(0, 0); $('file').focus(); return; }
   if ($('song').hidden) listScroll = scrollY;
-  $('list').hidden = true; $('song').hidden = false; scrollTo(0, 0);
+  $('list').hidden = true; $('song').hidden = false;
+  if (keepPlace !== true) scrollTo(0, 0);
   $('sheet').replaceChildren(el('p', 'Opening…'));
   try {
     const page = await (await openBook()).getPage(p), H = page.view[3];
@@ -255,14 +537,16 @@ async function show() {
       const per = 3, cell = Math.min(130, (css - 6 * (per - 1)) / per);
       grid.id = 'chords'; grid.style.gridTemplateColumns = `repeat(${css > 500 ? 'auto-fill' : per}, ${cell}px)`;
       for (const r of chords) {
-        const c = await cut(r, r[2], cell / r[2]);
+        const c = guitar === 'loog' ? loogDiagram(r.chord, cell, dpr) : await cut(r, r[2], cell / r[2]);
+        c.dataset.chord = r.chord;
         if (shown !== p) return;
         c.setAttribute('role', 'img'); c.setAttribute('aria-label', `${r.chord} chord`);
         grid.append(c); small.push(smallCopy(c, r.chord));
       }
       key.id = 'key';
       key.innerHTML = '<b style="background:#1f6fd8">1</b> index &nbsp;<b style="background:#17834a">2</b> middle &nbsp;<b style="background:#cf6a00">3</b> ring &nbsp;<b style="background:#b52d86">4</b> little<br>× don’t play &nbsp; ○ play open';
-      out.push(el('h1', song.t), by, grid, key);
+      if (guitar === 'loog') key.innerHTML = '<b style="background:#1f6fd8">&nbsp;</b> press here &nbsp; ○ play open';
+      out.push(el('h1', song.t), by, guitarPicker(), grid, key);
     }
     const columns = parts.filter(r => !r.whole), widest = Math.max(0, ...columns.map(r => r[2]));
     for (const r of parts) {
@@ -275,11 +559,12 @@ async function show() {
     $('sheet').setAttribute('aria-label', `${song.t}, ${song.a}`);
     $('sheet').replaceChildren(...(matches ? [] : [el('p', `Page ${p} of this PDF isn’t “${song.t}”. The song list may be from a different version of the songbook.`)]), ...out);
     strip = small; marks = places; $('strip').replaceChildren(...strip); updateStrip();
+    if (target) aim(target);
     navigator.wakeLock?.request('screen').then(w => { if (shown === p) wakeLock = w; else w.release(); }).catch(() => {});
   } catch (e) { console.warn(e); if (shown === p) $('sheet').replaceChildren(el('p', 'This page couldn’t be opened. Go back and choose the songbook PDF again.')); }
 }
 $('back').onclick = () => { if (history.state?.in) history.back(); else location.hash = ''; };
-addEventListener('hashchange', show);
+addEventListener('hashchange', () => show());
 
 draw();
 try { bytes = await store('readonly', s => s.get('book')) || null; } catch {}
