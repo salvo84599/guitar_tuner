@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ffffff">
+<title>Tuner</title>
+<link rel="icon apple-touch-icon" sizes="192x192" href="data:image/png;base64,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">
+<style>
+:root { color-scheme: light; --ink: #16191a; --soft: #687073; --quiet: #eff1f1; --good: #12824a; --off: #d9731a; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 420px; height: 100vh; height: 100dvh; min-height: 540px; margin: 0 auto; padding: 6px 20px 64px; display: flex; flex-direction: column; text-align: center; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+#instrument { align-self: center; max-width: 100%; min-height: 44px; margin-bottom: 4px; padding: 0 30px 0 14px; border: 0; border-radius: 99px; font: inherit; font-weight: 600; color: inherit; text-align: center; text-align-last: center; appearance: none; -webkit-appearance: none; cursor: pointer;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23687073' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center / 12px; }
+
+#readout { padding-top: 10px; font-variant-numeric: tabular-nums; }
+#readout.held > * { opacity: .5; }
+#note { font-size: 92px; font-weight: 700; line-height: 1; letter-spacing: -.04em; }
+#note sub { font-size: .32em; font-weight: 500; letter-spacing: 0; vertical-align: baseline; margin-left: .1em; }
+#note.none { color: #ccd1d2; }
+#hint { font-size: 25px; font-weight: 650; line-height: 1.3; }
+.off #hint { color: var(--off); }
+.good #note, .good #hint { color: var(--good); }
+
+/* The scale is stretched near the middle, so the last few cents are easy to see. */
+#bar { position: relative; height: 14px; margin: 14px 0 12px; border-radius: 7px; background: #e6eaea; }
+#zone { position: absolute; top: 0; bottom: 0; left: 42%; width: 16%; border-radius: 7px; background: #a9d8bd; }
+.good #bar, .good #zone { background: var(--good); }
+#dot { position: absolute; left: 50%; top: -9px; width: 32px; height: 32px; margin-left: -16px; border-radius: 50%; border: 5px solid #fff; background: var(--ink); visibility: hidden; will-change: transform; }
+.off #dot { visibility: visible; background: var(--off); }
+.good #dot { visibility: visible; background: var(--good); }
+#cents { color: var(--soft); font-size: 15px; min-height: 21px; }
+#controls { display: flex; gap: 8px; white-space: nowrap; margin: 10px 0 8px; }
+#controls button { flex: 1; min-height: 50px; border-radius: 99px; font-weight: 600; background: var(--ink); color: #fff; }
+#controls button.quiet, #controls #hear, #controls #auto { background: var(--quiet); color: var(--ink); }
+/* The Stop button fills with the sound it hears, so you can see the microphone working. */
+#controls button.quiet { background: linear-gradient(90deg, #b9dfc8 calc(var(--level, 0) * 100%), var(--quiet) 0); }
+#controls button:disabled { opacity: .6; }
+[hidden] { display: none !important; }
+#error { color: #a3301f; font-size: 15px; margin: 0 0 8px; }
+#error:empty { display: none; }
+
+svg { flex: 1; min-height: 0; width: 100%; display: block; overflow: visible; }
+.peg { cursor: pointer; outline: none; }
+.peg .label { fill: var(--quiet); }
+.peg text { font-size: 29px; font-weight: 650; text-anchor: middle; fill: var(--ink); }
+.peg .tick { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.peg .badge { visibility: hidden; }
+.peg .badge circle { fill: var(--good); stroke: #fff; stroke-width: 3; }
+.peg.done .badge { visibility: visible; }
+.peg.on .label { fill: var(--ink); }
+.peg.on text { fill: #fff; }
+.peg.tuned .label { fill: var(--good); }
+.peg:focus-visible .label { stroke: var(--ink); stroke-width: 4; }
+.string { pointer-events: none; fill: none; stroke-linejoin: round; }
+.string.on { stroke: var(--ink); stroke-width: 7; }
+.string.tuned { stroke: var(--good); }
+</style>
+</head>
+<body>
+<main>
+  <select id="instrument" aria-label="Instrument"></select>
+  <div id="readout">
+    <div id="note"></div>
+    <div id="hint" role="status"></div>
+    <div id="bar"><div id="zone"></div><div id="dot"></div></div>
+    <div id="cents"></div>
+  </div>
+
+  <div id="controls">
+    <button id="mic">Start Microphone</button>
+    <button id="hear" hidden></button>
+    <button id="auto" hidden>Any string</button>
+  </div>
+  <p id="error" role="alert"></p>
+
+  <svg viewBox="-32 6 464 500" role="group" aria-label="Headstock. Choose the string to tune.">
+    <g id="head"></g>
+    <g id="pegs"></g>
+    <g id="nut"></g>
+    <g id="strings"></g>
+  </svg>
+</main>
+
+<script>
+'use strict';
+{
+const $ = id => document.getElementById(id);
+
+/* Instruments. Strings run from thickest to thinnest, as seen from the front.
+   side: which edge the peg is on. y: how far up. x: where the string meets its post.
+   nut: where it crosses the nut. w: drawn thickness. wound: silver, otherwise clear nylon. */
+const str = (name, hz, side, y, x, nut, w, wound) => ({ name, hz, side, y, x, nut, w, wound });
+const four = (a, b, c, d) => [                 // two pegs each side, thickest string at the bottom left
+  str(...a, 'L', 310, 140, 146, 3.4, false), str(...b, 'L', 170, 160, 182, 3.8, false),
+  str(...c, 'R', 170, 240, 218, 3.2, false), str(...d, 'R', 310, 260, 254, 2.8, false)];
+const PADDLE = 'M117 480C115 450 98 432 97 412L90 66Q90 52 104 50C140 46 165 30 200 30C235 30 260 46 296 50Q310 52 310 66L303 412C302 432 291 450 289 480Z';
+const INSTRUMENTS = [
+  { id: 'gl1', label: 'Guitalele (Yamaha GL1)', slotted: true, nut: [113, 180],
+    head: 'M94 58Q94 52 101 51C140 45 165 14 200 14C235 14 260 45 299 51Q306 52 306 58L305 412C304 432 291 450 289 480H117C115 450 96 432 95 412ZM114 108 A25 25 0 0 1 164 108 V367 A25 25 0 0 1 114 367 Z M236 108 A25 25 0 0 1 286 108 V367 A25 25 0 0 1 236 367 Z',
+    strings: [
+      str('A2', 110.00, 'L', 334, 132, 135, 4.2, true), str('D3', 146.83, 'L', 234, 146, 162, 3.5, true), str('G3', 196.00, 'L', 141, 151, 190, 2.8, true),
+      str('C4', 261.63, 'R', 141, 246, 217, 3.8, false), str('E4', 329.63, 'R', 234, 252, 245, 3.2, false), str('A4', 440.00, 'R', 334, 268, 272, 2.6, false)] },
+  { id: 'guitar', label: 'Guitar, 6 strings', nut: [113, 180], head: PADDLE,
+    strings: [
+      str('E2', 82.41, 'L', 334, 132, 135, 5, true), str('A2', 110.00, 'L', 234, 146, 162, 4.4, true), str('D3', 146.83, 'L', 134, 162, 190, 3.8, true),
+      str('G3', 196.00, 'R', 134, 238, 217, 3.2, true), str('B3', 246.94, 'R', 234, 254, 245, 2.8, true), str('E4', 329.63, 'R', 334, 268, 272, 2.4, true)] },
+  { id: 'loog', label: 'Loog, 3 strings', nut: [143, 114],
+    head: 'M147 480C146 445 128 425 127 395L148 96Q150 80 165 74L262 38Q285 31 283 54L253 480Z',
+    strings: [
+      str('G3', 196.00, 'L', 334, 164, 168, 4, false), str('B3', 246.94, 'L', 234, 186, 200, 3.4, false), str('E4', 329.63, 'L', 134, 210, 232, 2.8, false)] },
+  { id: 'toy-uke', label: 'Toy guitar, 4 strings (G C E A)', nut: [113, 180], head: PADDLE,
+    strings: four(['G4', 392.00], ['C4', 261.63], ['E4', 329.63], ['A4', 440.00]) },
+  { id: 'toy-guitar', label: 'Toy guitar, 4 strings (D G B E)', nut: [113, 180], head: PADDLE,
+    strings: four(['D3', 146.83], ['G3', 196.00], ['B3', 246.94], ['E4', 329.63]) },
+];
+let STRINGS = [];
+const IN_TUNE = 5;                             // cents
+const HOLD = 8000;                             // ms the last reading stays up between plucks
+const TONE_SECONDS = 2.2;
+
+/* ---------- Diagram ---------- */
+let pegEls = [], stringEls = [];
+function drawInstrument(it) {
+  STRINGS = it.strings;
+  const [nx, nw] = it.nut;
+  $('head').innerHTML = `<path d="M${nx + 4} 500H${nx + nw - 4}V506H${nx + 4}Z" fill="#5b4334"/>
+    ${it.slotted ? '<path d="M112 80H166V396H112ZM234 80H288V396H234Z" fill="#855437"/>' : ''}
+    <path fill="#c08a64" fill-rule="evenodd" d="${it.head}"/>`;
+  $('nut').innerHTML = `<rect x="${nx}" y="476" width="${nw}" height="26" rx="5" fill="#f6efdc"/>`;
+  const oneSided = STRINGS.every(s => s.side === 'L');
+  $('pegs').innerHTML = STRINGS.map((s, i) => {
+    const L = s.side === 'L', m = x => L ? x : 400 - x, y = s.y;
+    const box = (x, yy, w, h, rest) => `<rect x="${L ? x : 400 - x - w}" y="${yy}" width="${w}" height="${h}" ${rest}/>`;
+    // Tap area: the string's whole side of the picture, up to halfway to its neighbours.
+    const rows = STRINGS.filter(o => o.side === s.side).map(o => o.y).sort((a, b) => a - b), r = rows.indexOf(y);
+    const top = r ? (rows[r - 1] + y) / 2 : 6, end = r < rows.length - 1 ? (rows[r + 1] + y) / 2 : 506;
+    const metal = it.slotted
+      ? box(80, y - 5, 34, 10, 'fill="#c9a048"') + box(114, y - 14, 50, 28, 'fill="#f3e8cc"')
+      : box(80, y - 5, Math.abs(m(s.x) - 80), 10, 'fill="#b4babc"') + `<circle cx="${s.x}" cy="${y}" r="14" fill="#b4babc"/>`;
+    return `<g class="peg" data-i="${i}" role="button" tabindex="0" aria-label="Tune ${s.name}">
+      ${box(-200, top, oneSided ? 800 : 400, end - top, 'fill="transparent"')}${metal}
+      ${box(-28, y - 33, 86, 66, 'class="label" rx="33"')}
+      <text x="${m(15)}" y="${y + 10}">${s.name}</text>
+      <g class="badge" transform="translate(${m(-16)} ${y - 26})"><circle r="16"/><path class="tick" d="M-7 0L-2 5L7 -5"/></g></g>`;
+  }).join('');
+  $('strings').innerHTML = STRINGS.map(({ x, y, nut, w, wound }) =>
+    `<path class="string" d="M${x} ${y}L${nut} 482V506" stroke="${wound ? '#8b9598' : '#e9f0f1'}" stroke-width="${w}"/>`).join('');
+  pegEls = [...document.querySelectorAll('.peg')]; stringEls = [...document.querySelectorAll('.string')];
+  pegEls.forEach((el, i) => {
+    el.onclick = () => chooseString(i);
+    el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chooseString(i); } };
+  });
+}
+
+/* ---------- State ---------- */
+let mode = 'auto', selected = 0;               // mode: auto | string
+const done = new Set();                        // strings that have settled in tune
+let ctx, stream, nodes = [], analyser, samples, frameId, starting = false, resumeOnShow = false, wakeLock;
+let tone = null, toneTimer = 0;
+let engine, locked, good, goodSince, offSince, lastHeard, lastText;
+function resetTracking() {
+  engine?.reset(); locked = null;
+  good = false; goodSince = 0; offSince = 0; lastHeard = 0; lastText = 0;
+}
+
+/* ---------- Readout ---------- */
+const setText = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text; };
+const setClass = name => { if ($('readout').className !== name) $('readout').className = name; };
+let shownNote;
+function setNote(name) {                       // "C♯4" -> C♯ with a small 4
+  if (shownNote === name) return;
+  shownNote = name;
+  const [, letter, octave] = name.match(/^(\D+)(\d*)$/);
+  $('note').textContent = letter;
+  $('note').className = octave ? '' : 'none';
+  if (octave) { const sub = document.createElement('sub'); sub.textContent = octave; $('note').append(sub); }
+}
+let shownOn, shownTuned;
+function highlight(index, tuned = false) {
+  if (index === shownOn && tuned === shownTuned) return;
+  shownOn = index; shownTuned = tuned;
+  for (const els of [pegEls, stringEls]) els.forEach((el, i) => {
+    el.classList.toggle('on', i === index);
+    el.classList.toggle('tuned', i === index && tuned);
+  });
+}
+function mark(index, isDone) {
+  if (index < 0 || done.has(index) === isDone) return;
+  isDone ? done.add(index) : done.delete(index);
+  pegEls[index].classList.toggle('done', isDone);
+}
+const allDone = () => done.size === STRINGS.length;
+function showIdle() {
+  const s = STRINGS[selected];
+  setClass('');
+  setNote(mode === 'string' ? s.name : '–');
+  setText('cents', stream && mode === 'auto' ? 'or tap one to choose it' : '');
+  setText('hint', !stream ? 'Tap a string to hear it' : allDone() ? 'All in tune ✓' :
+    mode === 'string' ? `Pluck ${s.name}` : 'Pluck any string');
+  highlight(mode === 'string' ? selected : -1);
+}
+// 5 cents is 8% of the bar from the middle; 50 cents is the end.
+function place(cents) {
+  const a = Math.min(50, Math.abs(cents)), part = a <= 5 ? a * 1.6 : 8 + (a - 5) * 40 / 45;
+  $('dot').style.transform = `translateX(${Math.sign(cents) * part / 100 * $('bar').clientWidth}px)`;
+}
+function showPitch(cents, target, now) {
+  const size = Math.abs(cents), index = STRINGS.findIndex(s => s.name === target.name);
+  good = size <= (good ? IN_TUNE + 2 : IN_TUNE);
+  setClass(good ? 'good' : 'off');
+  setNote(target.name);
+  place(cents);
+  setText('hint', good ? 'In tune ✓' : (cents < 0 ? 'Tighten' : 'Loosen') + (size < 15 ? ' a little' : '') + (cents < 0 ? ' ↑' : ' ↓'));
+  if (now - lastText > 250) {                   // slow enough to read
+    lastText = now;
+    const c = Math.round(size);
+    setText('cents', c === 0 ? 'Spot on' : `${c} cent${c === 1 ? '' : 's'} ${cents < 0 ? 'flat' : 'sharp'}`);
+  }
+  highlight(index, good);
+  goodSince = good ? goodSince || now : 0;
+  offSince = size > 10 ? offSince || now : 0;
+  if (goodSince && now - goodSince > 600) mark(index, true);
+  if (offSince && now - offSince > 400) mark(index, false);
+}
+
+/* ---------- Pitch engine ----------
+   Works the way a player does: wait for the pluck to settle, then read the ringing note.
+   1. A coarse pass (autocorrelation) finds which note it is.
+   2. A fine pass measures how fast the note's own harmonics turn, which ignores
+      other strings humming along and most room noise.
+   3. The reading is steady when the string is steady, and moves quickly when the peg does. */
+const MIN_HZ = 62, MAX_HZ = 600;
+const GATE = 0.0015;                           // quietest sound that counts as a note (RMS)
+const SETTLE = 130;                            // ms ignored after each pluck, while the string is still sharp
+
+class PitchEngine {
+  constructor(rate, strings = []) { this.strings = strings; this.rate = rate; this.size = Math.ceil(rate * 0.16); this.half = new Float32Array(Math.ceil(rate * 0.04)); this.nsdf = new Float32Array(Math.ceil(rate / MIN_HZ) + 4); this.floor = 0.001; this.reset(); }
+  reset() { this.value = null; this.recent = []; this.levels = []; this.pluck = -1e9; this.last = 0; this.apart = 0; this.open = false; this.fresh = true; }
+
+  /* x: the newest `size` samples. Returns steady Hz, or 0 when there is nothing new to show.
+     target: the chosen string's pitch, if the player chose one. */
+  feed(x, now, target = 0) {
+    const { rate } = this, dt = Math.min(0.1, Math.max(0.001, (now - this.last) / 1000));
+    this.last = now;
+    const level = rms(x, x.length - Math.round(rate * 0.03)), body = rms(x, x.length - Math.round(rate * 0.06));
+    this.floor = Math.min(body, this.floor * (1 + 0.25 * dt));
+    // A jump in loudness is a new pluck: hold the display until it settles.
+    this.levels.push([now, level]);
+    while (this.levels.length > 2 && now - this.levels[0][0] > 60) this.levels.shift();
+    const before = Math.min(...this.levels.map(l => l[1]));
+    if (level > GATE && level > before * 2.2) { this.pluck = now; this.recent = []; this.apart = 0; this.fresh = true; }
+    this.open = body > Math.max(GATE * (this.open ? 0.5 : 1), this.floor * 2);
+    if (!this.open || now - this.pluck < SETTLE) return 0;
+
+    const total = body * body, len = Math.round(rate * 0.12), start = x.length - len;
+    const power = f => { const [re, im] = slice(x, start, len, f / rate); return 2 * (re * re + im * im) / (len * len); };
+    const heard = this.coarse(x.subarray(x.length - Math.round(rate * 0.06)),
+      this.fresh && now - this.pluck > 300 && now - this.pluck < 3000 ? 0.6 : 0.8);   // accept a messier sound if a pluck hasn't been read yet
+    let hz;
+    if (this.fresh) {                           // just plucked: decide which note this is
+      if (!heard) return 0;
+      hz = this.identify(heard, power, target, this.strings);
+    } else {                                    // still ringing: stay with that note
+      hz = 440 * 2 ** (this.value / 1200);
+      const share = (power(hz) + power(2 * hz) + power(3 * hz)) / total;
+      const moved = heard && share < 0.35 && ![1, 2, 3, 4, 1 / 2, 1 / 3, 1 / 4].some(k => Math.abs(1200 * Math.log2(heard / hz / k)) < 80);
+      this.apart = moved ? this.apart || now : 0;
+      if (moved && now - this.apart > 200) { this.fresh = true; this.recent = []; this.apart = 0; }
+      if (moved || share < 0.12) return 0;
+    }
+    const exact = this.fine(x, hz);
+    if (!exact || exact < MIN_HZ || exact > MAX_HZ) return 0;
+    const cents = 1200 * Math.log2(exact / 440);
+    if (this.recent.length && Math.abs(cents - this.recent[this.recent.length - 1][1]) > 60) this.recent = [];
+    this.recent.push([now, cents]);
+    // Normally the last 100 ms; a slow phone needs longer to collect four readings.
+    while (now - this.recent[0][0] > 400 || (this.recent.length > 4 && now - this.recent[0][0] > 100)) this.recent.shift();
+    if (this.recent.length < 4) return 0;
+    const mid = this.recent.map(r => r[1]).sort((a, b) => a - b)[this.recent.length >> 1];
+    this.fresh = false;
+    if (this.value === null || Math.abs(mid - this.value) > 60) this.value = mid;
+    else {
+      const gap = Math.abs(mid - this.value), pull = Math.min(1, Math.max(0, (gap - 1.5) / 6));
+      this.value += (1 - Math.exp(-dt / (0.25 - 0.21 * pull))) * (mid - this.value);
+    }
+    return 440 * 2 ** (this.value / 1200);
+  }
+
+  /* Other strings hum along, which can disguise a note as one an octave or more away. */
+  identify(hz, power, target, strings) {
+    const isString = f => strings.some(s => Math.abs(1200 * Math.log2(f / s)) < 150);
+    if (target && Math.abs(1200 * Math.log2(hz / target)) < 600) return hz;   // the chosen string, perhaps very slack
+    if (!isString(hz) && isString(hz / 2)) return hz / 2;   // 220 Hz is the low A's overtone, not a string
+    const sum = list => list.reduce((t, f) => t + power(f), 0), steps = n => Array.from({ length: n }, (_, i) => i + 1);
+    for (const m of [4, 3, 2]) {
+      if (hz * m > MAX_HZ || (isString(hz) && !isString(hz * m))) continue;
+      const own = sum(steps(2 * m).filter(h => h % m).map(h => h * hz)), shared = sum([m * hz, 2 * m * hz]);
+      if (own < 0.12 * (own + shared)) { hz *= m; break; }
+    }
+    if (target && Math.abs(1200 * Math.log2(hz / target)) > 150) {
+      // Is the chosen string sounding underneath? Look for its own harmonics.
+      const { nsdf } = this, rate = this.rate / 2, from = Math.round(rate / (target * 1.12)), to = Math.min(Math.round(rate / (target * 0.89)), Math.ceil(rate / MIN_HZ));
+      let lag = from;
+      for (let k = from; k <= to; k++) if (nsdf[k] > nsdf[lag]) lag = k;
+      if (lag > from && lag < to && nsdf[lag] > 0.35) {
+        const t = rate / lag;
+        const own = sum(steps(5).map(h => h * t).filter(f => { const r = f / hz, near = Math.max(1, Math.round(r)); return Math.abs(1200 * Math.log2(r / near)) > 60; }));
+        if (own > 0.3 * (own + sum([hz, 2 * hz, 3 * hz]))) return t;
+      }
+    }
+    return hz;
+  }
+
+  /* Runs at half the sample rate: four times less work, and the fine pass restores the precision. */
+  coarse(full, clarity) {
+    const { nsdf, half } = this, rate = this.rate / 2, n = full.length >> 1, x = half;
+    for (let i = 0; i < n; i++) x[i] = (full[2 * i] + full[2 * i + 1]) / 2;
+    const maxLag = Math.min(n >> 1, Math.ceil(rate / MIN_HZ) + 2);
+    let energy = 0;
+    for (let i = 0; i < n; i++) energy += 2 * x[i] * x[i];
+    for (let lag = 0; lag <= maxLag; lag++) {
+      if (lag) energy -= x[lag - 1] ** 2 + x[n - lag] ** 2;
+      let sum = 0;
+      for (let i = 0, end = n - lag; i < end; i++) sum += x[i] * x[i + lag];
+      nsdf[lag] = energy > 0 ? 2 * sum / energy : 0;
+    }
+    let lag = 1, best = 0;
+    while (lag < maxLag && nsdf[lag] > 0) lag++;
+    const peaks = [];
+    for (; lag < maxLag; lag++) {
+      const v = nsdf[lag];
+      if (v > 0.5 && v > nsdf[lag - 1] && v >= nsdf[lag + 1]) { peaks.push(lag); if (v > best) best = v; }
+    }
+    if (best < clarity) return 0;
+    const p = peaks.find(k => nsdf[k] >= best * 0.92);
+    const a = nsdf[p - 1], b = nsdf[p], c = nsdf[p + 1], d = a - 2 * b + c;
+    const hz = rate / (p + (d ? (a - c) / (2 * d) : 0));
+    return hz >= MIN_HZ && hz <= MAX_HZ ? hz : 0;
+  }
+
+  /* Compare the phase of each harmonic in two overlapping slices 40 ms apart. */
+  fine(x, hz) {
+    const { rate } = this, gap = Math.round(rate * 0.04), len = Math.round(rate * 0.12), start = x.length - gap - len;
+    for (let pass = 0; pass < 2; pass++) {
+      let top = 0, bottom = 0;
+      for (let h = 1; h <= 3; h++) {
+        const f = hz * h, a = slice(x, start, len, f / rate), b = slice(x, start + gap, len, f / rate);
+        const expected = 2 * Math.PI * f * gap / rate;
+        let turn = Math.atan2(b[1], b[0]) - Math.atan2(a[1], a[0]) - expected;
+        turn -= 2 * Math.PI * Math.round(turn / (2 * Math.PI));
+        const off = turn * rate / (2 * Math.PI * gap) / h, weight = (b[0] ** 2 + b[1] ** 2) * h;
+        if (Math.abs(1200 * Math.log2(Math.max(0.5, 1 + off / hz))) < 70) { top += off * weight; bottom += weight; }
+      }
+      if (!bottom) return 0;
+      hz += top / bottom;
+    }
+    return hz;
+  }
+}
+function rms(x, from) { let s = 0; for (let i = from; i < x.length; i++) s += x[i] * x[i]; return Math.sqrt(s / (x.length - from)); }
+/* One frequency's strength and phase, with a smooth (Hann) window. */
+function slice(x, start, len, turnsPerSample) {
+  const w = -2 * Math.PI * turnsPerSample, c = Math.cos(w), s = Math.sin(w), v = 2 * Math.PI / len, vc = Math.cos(v), vs = Math.sin(v);
+  let re = 0, im = 0, a = 1, b = 0, p = 1, q = 0;
+  for (let i = 0; i < len; i++) {
+    const g = x[start + i] * (1 - p);
+    re += g * a; im += g * b;
+    let t = a * c - b * s; b = a * s + b * c; a = t;
+    t = p * vc - q * vs; q = p * vs + q * vc; p = t;
+  }
+  return [re, im];
+}
+const centsBetween = (hz, ref) => 1200 * Math.log2(hz / ref);
+const nearestString = hz => STRINGS.reduce((a, b) => Math.abs(centsBetween(hz, b.hz)) < Math.abs(centsBetween(hz, a.hz)) ? b : a);
+function track(hz, now) {
+  let target;
+  if (mode === 'string') {
+    target = STRINGS[selected];
+    const off = centsBetween(hz, target.hz);
+    if (Math.abs(off - 1200) < 100) hz /= 2;   // a harmonic one octave up still counts
+    else if (Math.abs(off) > 150) {
+      const other = nearestString(hz);
+      if (other !== target && Math.abs(centsBetween(hz, other.hz)) < 60) {
+        // Never say "tighten" because of a different string: that is how strings snap.
+        lastHeard = now; good = false; goodSince = 0;
+        setClass(''); setNote(target.name); highlight(selected);
+        setText('hint', `That sounds like ${other.name}`);
+        setText('cents', `Is it the ${target.name} string?`);
+        return;
+      }
+    }
+  } else {
+    const found = nearestString(hz);
+    // Near the halfway point between two strings, stay with the current one.
+    if (!locked || (found.name !== locked.name && Math.abs(centsBetween(hz, locked.hz)) > 300)) {
+      locked = found; good = false; goodSince = 0; offSince = 0; lastText = 0;
+    }
+    target = locked;
+  }
+  lastHeard = now;
+  showPitch(centsBetween(hz, target.hz), target, now);
+}
+
+/* ---------- Microphone ---------- */
+function audio() {
+  if (!ctx || ctx.state === 'closed') ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  return ctx;
+}
+const session = type => { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch {} };
+const hosted = (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname)) && window.top === window;
+const NEEDS_HTTPS = 'The microphone is blocked because this page is open as a file or preview. It needs an https web address.';
+
+let lastRun = 0, lastSound = 0, plainMic = false;
+/* Complete silence means the phone is sending nothing. Try its default settings once, then explain. */
+function noSound() {
+  stopMic();
+  if (!plainMic) { plainMic = true; startMic(); return; }
+  plainMic = false;
+  $('error').textContent = 'The microphone is on but sending no sound. Check that microphone access is on in your phone’s quick settings, and that no other app is using it.';
+}
+function loop() {
+  if (!stream) return;
+  frameId = requestAnimationFrame(loop);
+  if (tone) return;
+  const now = performance.now();
+  if (now - lastRun < 14) return;
+  lastRun = now;
+  analyser.getFloatTimeDomainData(samples);
+  const level = rms(samples, samples.length - 2048);
+  $('mic').style.setProperty('--level', Math.min(1, Math.max(0, 1 + Math.log10(level + 1e-6) / 3.2)).toFixed(2));
+  if (level > 0) lastSound = now;
+  else if (now - lastSound > 1500) return noSound();
+  const hz = engine.feed(samples.subarray(samples.length - engine.size), now, mode === 'string' ? STRINGS[selected].hz : 0);
+  if (hz) return track(hz, now);
+  if (!lastHeard) return;
+  // Between plucks: keep the last reading up while the player turns the peg.
+  if (now - lastHeard > 300) goodSince = offSince = 0;
+  if (now - lastHeard > 2500) $('readout').classList.add('held');
+  if (now - lastHeard > HOLD) { resetTracking(); showIdle(); }
+}
+
+async function startMic(automatic = false) {
+  if (starting || stream) return;
+  $('error').textContent = '';
+  if (!navigator.mediaDevices?.getUserMedia) { $('error').textContent = NEEDS_HTTPS; return; }
+  starting = true; $('mic').disabled = true;
+  stopTone(); session('play-and-record');
+  try {
+    audio();
+    stream = await navigator.mediaDevices.getUserMedia({ audio: plainMic || {
+      echoCancellation: false, noiseSuppression: false, autoGainControl: false, latency: { ideal: 0 } } });
+    if (ctx.state !== 'running') {
+      await Promise.race([ctx.resume().catch(() => {}), new Promise(r => setTimeout(r, 400))]);
+      if (ctx.state !== 'running') {           // the browser wants a tap first: leave the Start button showing
+        stopMic();
+        if (!automatic) $('error').textContent = 'The sound system didn’t start. Tap Start Microphone again.';
+        return;
+      }
+    }
+    lastSound = performance.now();
+    const source = ctx.createMediaStreamSource(stream), hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter();
+    hp.type = 'highpass'; hp.frequency.value = 50;     // rumble
+    lp.type = 'lowpass'; lp.frequency.value = 1800;    // hiss
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 2 ** Math.ceil(Math.log2(ctx.sampleRate * 0.16));
+    samples = new Float32Array(analyser.fftSize);
+    engine = new PitchEngine(ctx.sampleRate, STRINGS.map(s => s.hz));
+    source.connect(hp).connect(lp).connect(analyser);
+    nodes = [source, hp, lp, analyser];
+    stream.getAudioTracks()[0].onended = () => { stopMic(); $('error').textContent = 'The microphone was disconnected. Start it again to carry on.'; };
+    $('mic').textContent = 'Stop'; $('mic').className = 'quiet';
+    navigator.wakeLock?.request('screen').then(w => { if (stream) wakeLock = w; else w.release(); }).catch(() => {});
+    resetTracking(); if (!tone) showIdle();
+    frameId = requestAnimationFrame(loop);
+  } catch (e) {
+    stopMic();
+    $('error').textContent =
+      e.name === 'NotAllowedError' && !hosted ? NEEDS_HTTPS :
+      e.name === 'NotAllowedError' ? 'Microphone access is blocked. Allow it in your browser’s site settings, then try again.' :
+      e.name === 'NotFoundError' ? 'No microphone was found on this device.' : 'The microphone couldn’t start. Another app may be using it.';
+  } finally { starting = false; $('mic').disabled = false; }
+}
+function stopMic() {
+  cancelAnimationFrame(frameId);
+  stream?.getTracks().forEach(t => { t.onended = null; t.stop(); });
+  nodes.forEach(n => n.disconnect());
+  stream = null; nodes = [];
+  wakeLock?.release().catch(() => {}); wakeLock = null;
+  session('playback');
+  $('mic').textContent = 'Start Microphone'; $('mic').className = '';
+  resetTracking(); if (!tone) showIdle();
+}
+
+/* ---------- Reference tone: soft harmonics that fade like a nylon string ---------- */
+function stopTone() {
+  clearTimeout(toneTimer);
+  if (tone) {
+    const t = ctx.currentTime;
+    tone.out.gain.setTargetAtTime(0, t, 0.02);
+    tone.oscs.forEach(o => o.stop(t + 0.15));
+  }
+  tone = null;
+}
+function playTone(i) {
+  stopTone();
+  if (!stream) session('playback');
+  const c = audio(), s = STRINGS[i], t = c.currentTime + 0.02, end = t + TONE_SECONDS;
+  const out = c.createGain(), lp = c.createBiquadFilter();
+  lp.type = 'lowpass'; lp.Q.value = 0.3;
+  lp.frequency.setValueAtTime(2600, t);
+  lp.frequency.exponentialRampToValueAtTime(900, end);
+  lp.connect(out).connect(c.destination);
+  out.gain.value = 0.3;
+  const oscs = [1, 0.55, 0.3, 0.14, 0.07].map((level, k) => {
+    const o = c.createOscillator(), g = c.createGain();
+    o.frequency.value = s.hz * (k + 1);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(level, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(level * 0.03, t + TONE_SECONDS / (1 + k * 0.25));
+    g.gain.linearRampToValueAtTime(0, end);
+    o.connect(g).connect(lp);
+    o.start(t); o.stop(end + 0.05);
+    return o;
+  });
+  tone = { out, oscs };
+  resetTracking();
+  showIdle();
+  setText('hint', `Playing ${s.name}`);
+  // Listening pauses while the tone plays, so the tuner never hears itself.
+  toneTimer = setTimeout(() => { tone = null; showIdle(); }, TONE_SECONDS * 1000 + 100);
+}
+
+/* ---------- Controls ---------- */
+function setMode(next, index = selected) {
+  stopTone();
+  mode = next; selected = index;
+  $('hear').hidden = $('auto').hidden = mode !== 'string';
+  $('hear').textContent = `Hear ${STRINGS[selected].name}`;
+  resetTracking(); showIdle();
+}
+function chooseString(i) { setMode('string', i); if (!stream) playTone(i); }
+$('auto').onclick = () => setMode('auto');
+$('hear').onclick = () => playTone(selected);
+$('mic').onclick = () => stream ? stopMic() : startMic();
+document.addEventListener('pointerdown', () => { if (stream) audio(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (stream) { resumeOnShow = true; stopTone(); stopMic(); } }
+  else if (resumeOnShow) { resumeOnShow = false; startMic(true); }
+});
+
+/* ---------- Instrument ---------- */
+function setInstrument(id) {
+  const it = INSTRUMENTS.find(x => x.id === id) || INSTRUMENTS[0];
+  stopTone(); done.clear();
+  shownOn = undefined;
+  drawInstrument(it);
+  if (engine) engine.strings = STRINGS.map(s => s.hz);
+  $('instrument').value = it.id;
+  setMode(mode, 0);
+}
+$('instrument').innerHTML = INSTRUMENTS.map(it => `<option value="${it.id}">${it.label}</option>`).join('');
+$('instrument').onchange = e => {
+  setInstrument(e.target.value);
+  try { localStorage.setItem('instrument', e.target.value); } catch {}
+};
+let saved = null;
+try { saved = localStorage.getItem('instrument'); } catch {}
+setInstrument(saved);
+// Once the microphone has been allowed, start listening as soon as the page opens.
+navigator.permissions?.query({ name: 'microphone' }).then(p => { if (p.state === 'granted' && !document.hidden) startMic(true); }).catch(() => {});
+}
+</script>
+</body>
+</html>
