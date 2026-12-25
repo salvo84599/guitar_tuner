@@ -34,6 +34,12 @@ A real GL1 recording showed the tuner steady to about one cent, and all 11 real 
 
 **Lesson:** what a system learns from matters more than how it learns.
 
+## 7. The first real playing
+
+Thirty seconds of a real song showed that the tuner had saved a ringing string as the "room noise" level, eleven times too high. Play was hearing only 17% of the recording. With the level corrected it hears 86%, and makes both chord changes in the recording. The same recording showed that a strum is best judged about half a second in: earlier it is still building, and later other strings start to hum.
+
+**Lesson:** anything the app learns by itself needs a sanity check before it is trusted.
+
 ## Decisions worth remembering
 
 | Decision | Why |

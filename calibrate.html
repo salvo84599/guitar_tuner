@@ -92,8 +92,15 @@ function diagram(name) {
 }
 
 /* ---------- What calibration has learned, per guitar ---------- */
-const loadProfile = () => { try { const p = JSON.parse(remember('sound-' + guitar.id)); return p?.v === 2 ? p : null;      // older ones could contain room noise
-  } catch { return null; } };
+const loadProfile = () => {
+  try {
+    const p = JSON.parse(remember('sound-' + guitar.id));
+    if (p?.v !== 2) return null;                                // older ones could contain room noise
+    // A room can't be nearly as loud as a strum: that was a ringing string, mistaken for the room.
+    if (p.room > 0.04 || (p.loud && p.room > p.loud * 0.12)) { p.room = 0.015; p.gate = 0.003; }
+    return p;
+  } catch { return null; }
+};
 const saveProfile = p => remember('sound-' + guitar.id, JSON.stringify(p));
 
 /* An ordinary WAV sound file, with notes about what was played tucked inside it. */
@@ -270,15 +277,17 @@ class ChordFollower {
     this.at = i; this.p = new Float64Array(n);
     if (i < 0) for (let k = 0; k < n; k++) this.p[k] = (k ? 0.3 / n : 0.7); else this.p[i] = 1;
   }
-  /* fits: how well each chord matches the sound now. Returns true when the place on screen should move. */
-  hear(fits) {
+  /* fits: how well each chord matches the sound now. trust: how much this moment counts, from 0 to 1,
+     both as evidence and as time in which you may have moved on.
+     Returns true when the place on screen should move. */
+  hear(fits, trust = 1) {
     const { steps, p } = this, n = steps.length, best = Math.max(...this.names.map(c => fits[c]));
     if (best < 0.4) return false;                        // talking, or nothing like this song
     const next = new Float64Array(n);
     let sum = 0;
     for (let k = 0; k < n; k++) {
-      const come = p[k] * 0.915 + (k ? p[k - 1] * 0.08 : 0) + (k > 1 ? p[k - 2] * 0.002 : 0) + 0.002 / n;
-      next[k] = come * Math.exp(7 * (fits[steps[k]] - best));
+      const come = p[k] * (1 - 0.085 * trust) + trust * ((k ? p[k - 1] * 0.08 : 0) + (k > 1 ? p[k - 2] * 0.002 : 0) + 0.002 / n);
+      next[k] = come * Math.exp(7 * trust * (fits[steps[k]] - best));
       sum += next[k];
     }
     let top = 0;
@@ -678,7 +687,7 @@ function save({ rate, guitar: id, clips }) {
 /* Is a newer version online? Checked when the page opens or comes back into view. */
 {
   const look = () => { if (!document.hidden) fetch('version.json', { cache: 'no-store' }).then(r => r.json()).then(v => {
-    if (v.version === '17fd5b4' || document.getElementById('newer')) return;
+    if (v.version === '93b7a4b' || document.getElementById('newer')) return;
     const b = document.createElement('button'); b.id = 'newer'; b.textContent = 'New version ready. Tap to refresh';
     b.style.cssText = 'position:fixed;z-index:9;top:8px;left:50%;transform:translateX(-50%);min-height:44px;padding:0 20px;border:0;border-radius:99px;background:#12824a;color:#fff;font:600 15px system-ui,sans-serif;white-space:nowrap;box-shadow:0 4px 14px rgb(0 0 0/.25)';
     b.onclick = () => location.reload(); document.body.append(b);

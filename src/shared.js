@@ -39,8 +39,15 @@ function diagram(name) {
 }
 
 /* ---------- What calibration has learned, per guitar ---------- */
-const loadProfile = () => { try { const p = JSON.parse(remember('sound-' + guitar.id)); return p?.v === 2 ? p : null;      // older ones could contain room noise
-  } catch { return null; } };
+const loadProfile = () => {
+  try {
+    const p = JSON.parse(remember('sound-' + guitar.id));
+    if (p?.v !== 2) return null;                                // older ones could contain room noise
+    // A room can't be nearly as loud as a strum: that was a ringing string, mistaken for the room.
+    if (p.room > 0.04 || (p.loud && p.room > p.loud * 0.12)) { p.room = 0.015; p.gate = 0.003; }
+    return p;
+  } catch { return null; }
+};
 const saveProfile = p => remember('sound-' + guitar.id, JSON.stringify(p));
 
 /* An ordinary WAV sound file, with notes about what was played tucked inside it. */

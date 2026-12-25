@@ -2,7 +2,17 @@
 
 Newest first. All dates are 2026.
 
-## 25 December, 15:45: Play
+## 25 December, 15:25: Lessons from real playing
+
+**Fixed**
+- The menu now stays at the bottom of the Songs page, including inside a song.
+- The tuner could mistake a ringing string for room noise. Play then ignored most of what it heard. Phones that learned a wrong level correct themselves.
+
+**Changed**
+- Play judges each strum once, half a second in, and only reports a problem it hears twice in that strum.
+- Long ringing chords no longer count as evidence that you moved on.
+
+## 25 December, 15:11: Play
 
 **Added**
 - One **Play** button follows you through the song, colours each chord by how it sounded, and sums up at the end.

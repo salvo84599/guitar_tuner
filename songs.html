@@ -45,7 +45,10 @@ svg.aim { outline-color: #1f6fd8 !important; }
 svg.heard { outline-color: #9aa5a8 !important; }
 svg.right { outline-color: #12824a !important; }
 svg.almost { outline-color: #d9731a !important; }
-.reading nav { display: none; }
+nav { position: fixed; left: 0; right: 0; bottom: 0; height: 56px; display: flex; justify-content: center; background: #fff; border-top: 1px solid #e6eaea; z-index: 2; }
+nav a { flex: 1; max-width: 210px; padding: 16px 4px; text-align: center; text-decoration: none; color: var(--soft); }
+nav a[aria-current] { color: var(--ink); font-weight: 650; }
+main { padding-bottom: 80px; }
 .reading main { padding-bottom: 45vh; }
 #sheet h1 { font-size: 26px; line-height: 1.15; margin: 12px 0 2px; }
 #by { color: var(--soft); margin: 0 0 14px; }
@@ -83,7 +86,7 @@ dialog .done { background: var(--ink); color: #fff; }
 #words b.now.meh { background: #d9731a; box-shadow: 0 0 0 .12em #d9731a; }
 #words b.next { background: #dbe8fb; border-radius: .3em; box-shadow: 0 0 0 .12em #dbe8fb; }
 
-#listen { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #e6eaea; z-index: 2; }
+#listen { position: fixed; left: 0; right: 0; bottom: 56px; background: #fff; border-top: 1px solid #e6eaea; z-index: 2; }
 #listen > div { display: flex; gap: 10px; align-items: center; justify-content: center; max-width: 640px; min-height: 72px; margin: 0 auto; padding: 10px 16px; }
 #listen button { min-height: 52px; padding: 0 28px; border-radius: 99px; background: var(--ink); color: #fff; font-weight: 600; }
 #listen #play.on { background: linear-gradient(90deg, #b9dfc8 calc(var(--level, 0) * 100%), var(--quiet) 0); color: var(--ink); }
@@ -236,8 +239,15 @@ function diagram(name) {
 }
 
 /* ---------- What calibration has learned, per guitar ---------- */
-const loadProfile = () => { try { const p = JSON.parse(remember('sound-' + guitar.id)); return p?.v === 2 ? p : null;      // older ones could contain room noise
-  } catch { return null; } };
+const loadProfile = () => {
+  try {
+    const p = JSON.parse(remember('sound-' + guitar.id));
+    if (p?.v !== 2) return null;                                // older ones could contain room noise
+    // A room can't be nearly as loud as a strum: that was a ringing string, mistaken for the room.
+    if (p.room > 0.04 || (p.loud && p.room > p.loud * 0.12)) { p.room = 0.015; p.gate = 0.003; }
+    return p;
+  } catch { return null; }
+};
 const saveProfile = p => remember('sound-' + guitar.id, JSON.stringify(p));
 
 /* An ordinary WAV sound file, with notes about what was played tucked inside it. */
@@ -615,15 +625,17 @@ class ChordFollower {
     this.at = i; this.p = new Float64Array(n);
     if (i < 0) for (let k = 0; k < n; k++) this.p[k] = (k ? 0.3 / n : 0.7); else this.p[i] = 1;
   }
-  /* fits: how well each chord matches the sound now. Returns true when the place on screen should move. */
-  hear(fits) {
+  /* fits: how well each chord matches the sound now. trust: how much this moment counts, from 0 to 1,
+     both as evidence and as time in which you may have moved on.
+     Returns true when the place on screen should move. */
+  hear(fits, trust = 1) {
     const { steps, p } = this, n = steps.length, best = Math.max(...this.names.map(c => fits[c]));
     if (best < 0.4) return false;                        // talking, or nothing like this song
     const next = new Float64Array(n);
     let sum = 0;
     for (let k = 0; k < n; k++) {
-      const come = p[k] * 0.915 + (k ? p[k - 1] * 0.08 : 0) + (k > 1 ? p[k - 2] * 0.002 : 0) + 0.002 / n;
-      next[k] = come * Math.exp(7 * (fits[steps[k]] - best));
+      const come = p[k] * (1 - 0.085 * trust) + trust * ((k ? p[k - 1] * 0.08 : 0) + (k > 1 ? p[k - 2] * 0.002 : 0) + 0.002 / n);
+      next[k] = come * Math.exp(7 * trust * (fits[steps[k]] - best));
       sum += next[k];
     }
     let top = 0;
@@ -917,11 +929,11 @@ function tick() {
   $('listen').style.setProperty('--level', Math.min(1, Math.max(0, 1 + Math.log10(level + 1e-6) / 3)).toFixed(2));
   if (doing === 'strings') return stringTick(x, now);
   m.floor = Math.min(level, 0.02, (m.floor ?? 0.001) * 1.004);           // capped, or steady playing would slowly count as noise
-  const loud = level > Math.max(0.002, m.floor * 2, profile ? Math.max(profile.room * 2, profile.loud * 0.06) : 0);
+  const loud = level > Math.max(0.002, m.floor * 2, profile ? Math.max(profile.room * 2.5, profile.loud * 0.1) : 0);
   // Between strums, keep learning what this room sounds like.
   if (loud) m.quiet = now; else if (now - (m.quiet || 0) > 700 && now - (m.learnt || 0) > 400) { m.learnt = now; listener.learnNoise(x); }
   // A jump in loudness is a new strum.
-  const strum = loud && level > Math.max(0.003, profile ? profile.loud * 0.12 : 0) && level > power(n - 2 * tenth, n - tenth) * 1.7 && now - m.strum > 150;
+  const strum = loud && level > Math.max(0.003, profile ? profile.loud * 0.2 : 0) && level > power(n - 2 * tenth, n - tenth) * 1.7 && now - m.strum > 150;
   if (strum) { m.strum = now; m.waiting ||= now; m.seen = []; m.guess = []; m.done = false; m.counted = false; }
   if (m.strum && !m.counted) { let top = 0; for (let i = n - tenth; i < n; i++) top = Math.max(top, Math.abs(x[i])); if (top > 0.95) { m.counted = true; if (++m.hot === 4 && $('tip').hidden) tip('That’s very loud for your phone. Move it a little further away'); } }
   if (doing === 'play') return playTick(x, now, loud);
@@ -1042,18 +1054,24 @@ function startPlaying() {
 }
 function playTick(x, now, loud) {
   if (recording) recordTick(now);
-  if (!loud || !follower) return;
-  if (follower.hear(listener.fits(x))) { mic.moved = now; showStep(); }
+  if (!loud || !follower || !mic.strum) return;                 // nothing counts until the first strum
+  // A strum tells the truth once it has built up, and until the low strings' hum takes over.
+  const since = now - mic.strum;
+  if (follower.hear(listener.fits(x), since < 120 ? 0.3 : since < 1000 ? 1 : 0.25)) { mic.moved = now; showStep(); }
   const step = steps[follower.at];
-  if (!step || step.ok >= 2 || now - (mic.moved || 0) < 350 || now - (mic.judged || 0) < 200) return;
-  mic.judged = now;
+  // One verdict per strum, half a second in. Earlier it is still building up, and later other strings hum along.
+  if (!step || mic.judged === mic.strum || since < 480 || since > 900) return;
   const h = listener.hear(x, current.set);
   if (!h.name || !sameShape(h.name, step.name)) return;         // between chords
+  // A problem has to be there twice in the same strum to count.
+  const again = mic.doubt === mic.strum;
+  if (h.problems.length && !again) { mic.doubt = mic.strum; return; }
+  mic.judged = mic.strum;
   noteTuning(h.tuning || []);
   if (h.problems.length) step.bad.push(h.problems[0]); else step.ok++;
   showStep(true);
 }
-const troubled = s => s.ok < 1 && s.bad.length >= 3;
+const troubled = s => s.ok < 1 && s.bad.length >= 2;
 function stopPlaying() {
   const judged = steps.filter(s => s.ok || troubled(s)), hard = {};
   for (const s of judged) if (troubled(s)) hard[s.name] = (hard[s.name] || 0) + 1;
@@ -1141,7 +1159,7 @@ show();
 /* Is a newer version online? Checked when the page opens or comes back into view. */
 {
   const look = () => { if (!document.hidden) fetch('version.json', { cache: 'no-store' }).then(r => r.json()).then(v => {
-    if (v.version === '17fd5b4' || document.getElementById('newer')) return;
+    if (v.version === '93b7a4b' || document.getElementById('newer')) return;
     const b = document.createElement('button'); b.id = 'newer'; b.textContent = 'New version ready. Tap to refresh';
     b.style.cssText = 'position:fixed;z-index:9;top:8px;left:50%;transform:translateX(-50%);min-height:44px;padding:0 20px;border:0;border-radius:99px;background:#12824a;color:#fff;font:600 15px system-ui,sans-serif;white-space:nowrap;box-shadow:0 4px 14px rgb(0 0 0/.25)';
     b.onclick = () => location.reload(); document.body.append(b);

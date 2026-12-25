@@ -156,15 +156,17 @@ class ChordFollower {
     this.at = i; this.p = new Float64Array(n);
     if (i < 0) for (let k = 0; k < n; k++) this.p[k] = (k ? 0.3 / n : 0.7); else this.p[i] = 1;
   }
-  /* fits: how well each chord matches the sound now. Returns true when the place on screen should move. */
-  hear(fits) {
+  /* fits: how well each chord matches the sound now. trust: how much this moment counts, from 0 to 1,
+     both as evidence and as time in which you may have moved on.
+     Returns true when the place on screen should move. */
+  hear(fits, trust = 1) {
     const { steps, p } = this, n = steps.length, best = Math.max(...this.names.map(c => fits[c]));
     if (best < 0.4) return false;                        // talking, or nothing like this song
     const next = new Float64Array(n);
     let sum = 0;
     for (let k = 0; k < n; k++) {
-      const come = p[k] * 0.915 + (k ? p[k - 1] * 0.08 : 0) + (k > 1 ? p[k - 2] * 0.002 : 0) + 0.002 / n;
-      next[k] = come * Math.exp(7 * (fits[steps[k]] - best));
+      const come = p[k] * (1 - 0.085 * trust) + trust * ((k ? p[k - 1] * 0.08 : 0) + (k > 1 ? p[k - 2] * 0.002 : 0) + 0.002 / n);
+      next[k] = come * Math.exp(7 * trust * (fits[steps[k]] - best));
       sum += next[k];
     }
     let top = 0;

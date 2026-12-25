@@ -29,7 +29,7 @@ for(let k=0;k<2;k++){const p=place(),quiet=room(new Float32Array(16384),p);
  const play=seq.map((c,i)=>({c,i}));play[5]={c:'Bm',i:5};play.splice(11,1);const beat=.5,x=new Float32Array(Math.round((play.length*beat*3+.6)*R));
  play.forEach((e,q)=>{for(let b=0;b<3;b++){const at=.2+(q*3+b)*beat;damp(x,at);strum(x,at,e.c,p,b?.7:1,.08)}});const dry=x.slice();
  for(const [key,l,voice] of [['follow',plain,0],['cal',cal,0],['sing',cal,.025]]){const y=room(dry.slice(),p,voice),f=new CF(seq,(a,b)=>String(S[a])===String(S[b]));
-  for(let i=8192;i<y.length;i+=2400){f.hear(l.fits(y.subarray(i-8192,i)));const q=Math.floor((i/R-.2-.35)/(3*beat));if(q>=0&&q<play.length&&(i/R-.2)%(3*beat)>.35){res[key][1]++;if(Math.abs(f.at-play[q].i)===0)res[key][0]++}}}}
+  for(let i=8192;i<y.length;i+=2400){{const g=(i/R-.2)%beat;f.hear(l.fits(y.subarray(i-8192,i)),g<.12?.3:1)}const q=Math.floor((i/R-.2-.35)/(3*beat));if(q>=0&&q<play.length&&(i/R-.2)%(3*beat)>.35){res[key][1]++;if(Math.abs(f.at-play[q].i)===0)res[key][0]++}}}}
 console.log(`-- ${((Date.now()-t0)/1000).toFixed(1)} s`);
 check('chord recognised, not calibrated',pct(...res.before),res.before[0]/res.before[1]>.6);
 check('chord recognised, calibrated on it',pct(...res.after),res.after[0]/res.after[1]>=.9);
