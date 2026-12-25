@@ -5,6 +5,7 @@ Newest first. All dates are 2026.
 ## 25 December, 16:05: Songbook with a password
 
 **Added**
+- A private link can unlock the songbook with one tap.
 - Songs can open an encrypted copy of the songbook with a password, once per phone. Choosing your own PDF still works.
 
 ## 25 December, 15:40: Finger slips

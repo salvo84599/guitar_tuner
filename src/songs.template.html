@@ -726,11 +726,15 @@ async function wholePage(song) {
   if (shown === song.p) $('sheet').replaceChildren(el('p', `Page ${song.p} of this PDF isn’t laid out as “${song.t}”. The song list may be from a different version of the songbook.`), c);
 }
 $('back').onclick = () => { if (history.state?.in) history.back(); else location.hash = ''; };
-addEventListener('hashchange', () => show());
+addEventListener('hashchange', () => location.hash.startsWith('#key=') ? location.reload() : show());
 
 draw();
+// A private link carries the password after "#key=". Browsers never send that part to the site, and it is cleared straight away.
+const key = location.hash.match(/^#key=(.+)/)?.[1];
+if (key) history.replaceState(null, '', location.pathname);
 try { bytes = await store('readonly', s => s.get('book')) || null; } catch {}
 showBook(!bytes);
+if (key && !bytes) { try { $('pass').value = decodeURIComponent(key); } catch {} $('unlock').requestSubmit(); }
 show();
 VERSIONCHECK
 navigator.serviceWorker?.register('sw.js').catch(() => {});
