@@ -176,8 +176,14 @@ $('unlock').onsubmit = async e => {
     const r = await fetch('songbook.enc').catch(() => null);
     if (!r?.ok) { $('message').textContent = 'The songbook couldn’t be downloaded. Check your internet and try again.'; return; }
     const all = new Uint8Array(await r.arrayBuffer()), base = await crypto.subtle.importKey('raw', new TextEncoder().encode(words), 'PBKDF2', false, ['deriveKey']);
-    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: all.slice(0, 16), iterations: 1000000 }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-    const pdf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(16, 28) }, key, all.subarray(28)).catch(() => null);
+    const open = (k, at, end) => crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(at, at + 12) }, k, all.subarray(at + 12, end)).catch(() => null);
+    const mine = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: all.slice(4, 20), iterations: 3000000 }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    // Each password unlocks its own copy of the key to the book.
+    let pdf = null, at = 20;
+    for (let n = all[3]; n; n--, at += 60) {
+      const book = pdf || await open(mine, at, at + 60);
+      if (book && !pdf) pdf = await open(await crypto.subtle.importKey('raw', book, 'AES-GCM', false, ['decrypt']), 20 + all[3] * 60, all.length);
+    }
     if (!pdf) { $('message').textContent = 'That password isn’t right. Check each word.'; $('pass').select(); return; }
     $('pass').value = '';
     await useBook(pdf);
@@ -1201,7 +1207,7 @@ show();
 /* Is a newer version online? Checked when the page opens or comes back into view. */
 {
   const look = () => { if (!document.hidden) fetch('version.json', { cache: 'no-store' }).then(r => r.json()).then(v => {
-    if (v.version === 'f35790f' || document.getElementById('newer')) return;
+    if (v.version === 'a952d3c' || document.getElementById('newer')) return;
     const b = document.createElement('button'); b.id = 'newer'; b.textContent = 'New version ready. Tap to refresh';
     b.style.cssText = 'position:fixed;z-index:9;top:8px;left:50%;transform:translateX(-50%);min-height:44px;padding:0 20px;border:0;border-radius:99px;background:#12824a;color:#fff;font:600 15px system-ui,sans-serif;white-space:nowrap;box-shadow:0 4px 14px rgb(0 0 0/.25)';
     b.onclick = () => location.reload(); document.body.append(b);

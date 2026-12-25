@@ -35,7 +35,7 @@ After the first visit it also works without internet.
 
 - Sound is analysed on the phone. Nothing is recorded, except during calibration.
 - A calibration recording stays in the browser. It leaves the phone only if you tap **Save the recording** and share the file yourself.
-- A PDF you choose stays in the browser. `songbook.enc` is an encrypted copy of the owner's songbook, for their home use. Without the password it can't be read. Otherwise this repository holds song titles, artists and chord names, but no lyrics.
+- A PDF you choose stays in the browser. `songbook.enc` is an encrypted copy of the owner's songbook, for their home use. Without a password it can't be read. Otherwise this repository holds song titles, artists and chord names, but no lyrics.
 - There is no analytics, tracking or outside service.
 
 ## For developers

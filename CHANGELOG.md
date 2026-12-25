@@ -2,6 +2,11 @@
 
 Newest first. All dates are 2026.
 
+## 25 December, 16:35: More than one password
+
+**Added**
+- The songbook can have several passwords. Guessing one is now three times slower.
+
 ## 25 December, 16:05: Songbook with a password
 
 **Added**
