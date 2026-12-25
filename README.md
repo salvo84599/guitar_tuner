@@ -16,7 +16,7 @@ Supported guitars: Yamaha GL1 guitalele, standard guitar, Loog Mini, and 4-strin
 
 1. Open the link in your phone's browser, tap **Start Microphone** and allow it.
 2. Tune, then open **Calibrate** and follow the steps. Choose a quiet moment.
-3. In **Songs**, choose your songbook PDF once. It stays on your phone.
+3. In **Songs**, unlock the songbook with its password, or choose your own PDF. You only do this once on each phone.
 4. To keep an icon, use the browser's **Add to Home screen**.
 
 After the first visit it also works without internet.
@@ -35,7 +35,7 @@ After the first visit it also works without internet.
 
 - Sound is analysed on the phone. Nothing is recorded, except during calibration.
 - A calibration recording stays in the browser. It leaves the phone only if you tap **Save the recording** and share the file yourself.
-- The songbook PDF stays in the browser. This repository holds song titles, artists and chord names, but no lyrics.
+- A PDF you choose stays in the browser. `songbook.enc` is an encrypted copy of the owner's songbook, for their home use. Without the password it can't be read. Otherwise this repository holds song titles, artists and chord names, but no lyrics.
 - There is no analytics, tracking or outside service.
 
 ## For developers

@@ -40,7 +40,7 @@ Status: ✅ live · 🟡 live, needs proof on real guitars · ⬜ planned
 
 | ID | Requirement | Status |
 |---|---|---|
-| S1 | Open the player's own PDF without uploading it | ✅ |
+| S1 | Open the player's own PDF without uploading it, or the owner's encrypted copy with a password | ✅ |
 | S2 | Search by title, artist or chords, and filter by level | ✅ |
 | S3 | Show words as text with adjustable size, and change key | ✅ |
 | S4 | Keep chord diagrams visible while reading | ✅ |

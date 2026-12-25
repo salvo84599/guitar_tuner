@@ -5,7 +5,7 @@ self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.o
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(all => Promise.all(all.filter(k => k !== NAME).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.endsWith('.enc')) return;   // the songbook is kept elsewhere
   const key = url.origin + url.pathname.replace(/index[.]html$/, '');
   e.respondWith((async () => {
     const cache = await caches.open(NAME), kept = await cache.match(key);

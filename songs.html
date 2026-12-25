@@ -22,7 +22,12 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #chips button[aria-pressed=true] { background: var(--ink); color: #fff; }
 #book { margin: 8px 0 4px; padding: 16px; border-radius: 18px; background: #ecf8f0; }
 #book p { margin: 0 0 12px; }
-#book label { display: block; padding: 14px; border-radius: 99px; background: var(--ink); color: #fff; font-weight: 600; text-align: center; cursor: pointer; }
+#unlock { margin-bottom: 18px; }
+#pass { width: 100%; min-height: 50px; padding: 0 18px; border: 1px solid #b9cfc1; border-radius: 99px; background: #fff; color: inherit; font: inherit; }
+#unlock button { width: 100%; min-height: 50px; margin-top: 8px; border-radius: 99px; background: var(--ink); color: #fff; font-weight: 600; }
+#unlock button:disabled { opacity: .6; }
+#or { color: var(--soft); font-size: 14px; }
+#book label { display: block; padding: 13px; border-radius: 99px; background: #fff; color: var(--ink); font-weight: 600; text-align: center; cursor: pointer; }
 #file { position: absolute; opacity: 0; width: 1px; height: 1px; }
 #file:focus-visible + label { outline: 3px solid var(--ink); outline-offset: 3px; }
 #count { color: var(--soft); font-size: 14px; margin: 8px 0 0; }
@@ -108,13 +113,15 @@ dialog .done { background: var(--ink); color: #fff; }
       <div id="chips" role="group" aria-label="Filter"></div>
     </div>
     <div id="book" hidden>
-      <p><b>Add your songbook once.</b> Choose the PDF on this phone to open the songs. It stays on this phone and is never uploaded.</p>
+      <form id="unlock"><p><b>Unlock the songbook once.</b> This phone will remember it.</p>
+        <input id="pass" type="text" placeholder="Password" aria-label="Songbook password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"><button>Unlock</button></form>
+      <p id="or">Or use your own PDF. It stays on this phone and is never uploaded.</p>
       <input id="file" type="file" accept="application/pdf,.pdf"><label for="file">Choose songbook PDF</label>
     </div>
     <p id="message" role="alert"></p>
     <p id="count" role="status"></p>
     <ul id="songs"></ul>
-    <button id="change" hidden>Use a different PDF</button>
+    <button id="change" hidden>Change songbook</button>
   </div>
   <div id="song" hidden>
     <div id="bar"><div><button id="back">← Songs</button><button id="gear" aria-label="Settings">Settings</button></div><div id="strip" hidden></div></div>
@@ -155,16 +162,36 @@ $('file').onchange = async e => {
   const file = e.target.files[0];
   if (!file) return;
   $('message').textContent = '';
-  try {
-    bytes = await file.arrayBuffer(); doc = null;
-    await openBook();
-  } catch { bytes = doc = null; $('message').textContent = 'That file couldn’t be opened. Choose the songbook PDF.'; return; }
-  try { await store('readwrite', s => s.put(bytes, 'book')); saved = true; navigator.storage?.persist?.(); }
-  catch { saved = false; $('message').textContent = 'It works for now, but this browser couldn’t save it. You’ll need to choose it again next time.'; }
+  try { await useBook(await file.arrayBuffer()); }
+  catch { bytes = doc = null; $('message').textContent = 'That file couldn’t be opened. Choose the songbook PDF.'; }
   e.target.value = '';
+};
+/* The songbook next to this page is encrypted. The password is checked on this phone and never sent or stored. */
+$('unlock').onsubmit = async e => {
+  e.preventDefault();
+  const words = $('pass').value.trim().toLowerCase().replace(/[\s-]+/g, ' '), button = $('unlock').querySelector('button');
+  if (!words) return $('pass').focus();
+  $('message').textContent = ''; button.disabled = true; button.textContent = 'Unlocking…';
+  try {
+    const r = await fetch('songbook.enc').catch(() => null);
+    if (!r?.ok) { $('message').textContent = 'The songbook couldn’t be downloaded. Check your internet and try again.'; return; }
+    const all = new Uint8Array(await r.arrayBuffer()), base = await crypto.subtle.importKey('raw', new TextEncoder().encode(words), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: all.slice(0, 16), iterations: 1000000 }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    const pdf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(16, 28) }, key, all.subarray(28)).catch(() => null);
+    if (!pdf) { $('message').textContent = 'That password isn’t right. Check each word.'; $('pass').select(); return; }
+    $('pass').value = '';
+    await useBook(pdf);
+  } catch { bytes = doc = null; $('message').textContent = 'The songbook couldn’t be opened. Try again.'; }
+  finally { button.disabled = false; button.textContent = 'Unlock'; }
+};
+async function useBook(file) {
+  bytes = file; doc = null;
+  await openBook();
+  try { await store('readwrite', s => s.put(bytes, 'book')); saved = true; navigator.storage?.persist?.(); }
+  catch { saved = false; $('message').textContent = 'It works for now, but this browser couldn’t save it. You’ll need to add it again next time.'; }
   showBook(false);
   if (pending) location.hash = pending;
-};
+}
 function showBook(on) { $('book').hidden = !on; $('change').hidden = on; }
 $('change').onclick = () => { pending = 0; showBook(true); scrollTo(0, 0); };
 
@@ -1138,7 +1165,7 @@ async function show() {
     wakeLock?.release().catch(() => {}); wakeLock = null;
     return;
   }
-  if (!bytes) { pending = p; history.replaceState(null, '', location.pathname); showBook(true); scrollTo(0, 0); $('file').focus(); return; }
+  if (!bytes) { pending = p; history.replaceState(null, '', location.pathname); showBook(true); scrollTo(0, 0); $('pass').focus(); return; }
   if ($('song').hidden) listScroll = scrollY;
   $('list').hidden = true; $('song').hidden = false; scrollTo(0, 0);
   $('sheet').replaceChildren(el('p', 'Opening…'));
@@ -1170,7 +1197,7 @@ show();
 /* Is a newer version online? Checked when the page opens or comes back into view. */
 {
   const look = () => { if (!document.hidden) fetch('version.json', { cache: 'no-store' }).then(r => r.json()).then(v => {
-    if (v.version === '915e9df' || document.getElementById('newer')) return;
+    if (v.version === '674ee24' || document.getElementById('newer')) return;
     const b = document.createElement('button'); b.id = 'newer'; b.textContent = 'New version ready. Tap to refresh';
     b.style.cssText = 'position:fixed;z-index:9;top:8px;left:50%;transform:translateX(-50%);min-height:44px;padding:0 20px;border:0;border-radius:99px;background:#12824a;color:#fff;font:600 15px system-ui,sans-serif;white-space:nowrap;box-shadow:0 4px 14px rgb(0 0 0/.25)';
     b.onclick = () => location.reload(); document.body.append(b);
