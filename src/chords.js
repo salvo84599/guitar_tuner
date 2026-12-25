@@ -12,7 +12,7 @@ class ChordListener {
     this.rate = rate; this.open = open; this.size = 16384; this.quickSize = 8192;
     const hann = n => Float32Array.from({ length: n }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / n));
     this.window = hann(this.size); this.quickWindow = hann(this.quickSize);
-    this.noise = null; this.tone = profile?.tone || null; this.learned = profile?.chords || {}; this.enough = profile?.enough || 0.6;
+    this.noise = null; this.tone = profile?.tone || null; this.learned = profile?.chords || {}; this.enough = profile?.enough || 0.5;
     this.chords = Object.entries(shapes).map(([name, frets]) => {
       const notes = frets.map((f, s) => f < 0 ? null : open[s] + f), sounding = notes.filter(n => n !== null);
       return { name, frets, notes, sounding, template: this.template(sounding, this.learned[name]) };
@@ -39,12 +39,14 @@ class ChordListener {
       for (let i = a; i <= b; i++) if (mags[i] > best) { best = mags[i]; at = i; }
       return [best, at];
     };
-    let shift = 0, most = 0;
-    for (let c = -40; c <= 40; c += 10) {
-      let sum = 0;
-      for (let m = 52; m < 84; m++) sum += top(midiHz(m + c / 100), 12)[0] ** 2;
-      if (sum > most) { most = sum; shift = c; }
+    // How far the whole guitar is from standard pitch. Every peak points to its distance from the nearest semitone,
+    // as an angle on a circle, and the average direction is the answer.
+    let re = 0, im = 0;
+    for (let i = Math.ceil(150 / bin); i < 1300 / bin; i++) if (mags[i] > mags[i - 1] && mags[i] >= mags[i + 1]) {
+      const a = Math.log(mags[i - 1] + 1e-9), b = Math.log(mags[i]), c = Math.log(mags[i + 1] + 1e-9), m = 69 + 12 * Math.log2((i + (a - c) / (2 * (a - 2 * b + c) || 1)) * bin / 440);
+      const w = mags[i] * mags[i]; re += w * Math.cos(2 * Math.PI * m); im += w * Math.sin(2 * Math.PI * m);
     }
+    const shift = Math.max(-40, Math.min(40, Math.atan2(im, re) * 50 / Math.PI));
     const level = Float32Array.from({ length: HIGH - LOW }, (_, i) => top(midiHz(LOW + i + shift / 100), 32)[0]);
     return { mags, bin, top, shift, level, heard: unit(level.map(Math.sqrt)) };
   }
@@ -177,7 +179,7 @@ class ChordFollower {
 
 /* What calibration learns. Kept on the phone, one per guitar, and small: numbers only, no sound. */
 const Profile = {
-  empty: () => ({ v: 1, noise: 0, chords: {}, tone: null, enough: 0.6 }),
+  empty: () => ({ v: 2, room: 0, loud: 0, chords: {}, tone: null, enough: 0.5 }),
   /* Adds one real strum. Recent strums count more, so it keeps up with new strings or a new room. */
   add(profile, name, heard) {
     const c = profile.chords[name] ??= { n: 0, mean: Array(heard.length).fill(0) }, k = Math.min(c.n, 11);

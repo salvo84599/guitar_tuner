@@ -39,6 +39,7 @@ function diagram(name) {
 }
 
 /* ---------- What calibration has learned, per guitar ---------- */
-const loadProfile = () => { try { return JSON.parse(remember('sound-' + guitar.id)) || null; } catch { return null; } };
+const loadProfile = () => { try { const p = JSON.parse(remember('sound-' + guitar.id)); return p?.v === 2 ? p : null;      // older ones could contain room noise
+  } catch { return null; } };
 const saveProfile = p => remember('sound-' + guitar.id, JSON.stringify(p));
 

@@ -67,7 +67,7 @@ const dots = (n, of) => { $('dots').textContent = '●'.repeat(n) + '○'.repeat
 
 /* ---------- The steps ---------- */
 const COMMON = ['G', 'C', 'D', 'Em', 'Am'], MORE = ['E', 'A', 'Dm', 'F', 'A7', 'E7', 'D7', 'G7', 'B7', 'Bm'], EACH = 3;
-let mic = null, starting = false, steps = [], step = 0, clips = [], strums = [], noise = 0, listener = null, tuner = null, profile = null, asked = false;
+let mic = null, starting = false, steps = [], step = 0, clips = [], strums = [], room = 0, listener = null, tuner = null, profile = null, asked = false;
 
 function home() {
   stop(); $('result').hidden = true; $('dots').textContent = ''; $('progress').firstChild.style.width = 0;
@@ -136,14 +136,15 @@ function tick() {
     m.quiet ||= now; m.levels.push(level);
     if (now - m.quiet > 600 && m.levels.length % 6 === 0) listener.learnNoise(x.subarray(n - listener.size));
     if (now - m.quiet < 3000) return;
-    noise = m.levels.sort((a, b) => a - b)[m.levels.length >> 1];
+    room = m.levels.sort((a, b) => a - b)[Math.floor(m.levels.length * 0.9)];
     keep('room', x); step++;
-    if (noise > 0.012) { asked = true; screen('It’s quite noisy here', 'You’ll get better results somewhere quieter.', null, [['Try again', () => { step = 0; listener.noise = null; show(); }, true], ['Carry on', show]]); } else show();
+    if (room > 0.03) { asked = true; screen('It’s quite noisy here', 'You’ll get better results somewhere quieter.', null, [['Try again', () => { step = 0; listener.noise = null; show(); }, true], ['Carry on', show]]); } else show();
     return;
   }
-  const loud = level > Math.max(0.002, noise * 2.5);
-  if (!m.hit) { if (loud && level > power(n - 2 * tenth, n - tenth) * 1.7) m.hit = now; else return; }
-  const since = now - m.hit;
+  // A real pluck stands well above the room, and a strum is at least as loud as one string. Anything less is just noise.
+  const strings = steps.filter(q => q.peak).map(q => q.peak).sort((a, b) => a - b), least = Math.max(0.004, room * 2.2, s.kind === 'chord' && strings.length ? strings[strings.length >> 1] * 0.7 : 0);
+  if (!m.hit) { m.peak = 0; if (level > least && level > power(n - 2 * tenth, n - tenth) * 1.7) m.hit = now; else return; }
+  const since = now - m.hit; m.peak = Math.max(m.peak, level);
   if (s.kind === 'string') {
     const hz = tuner.feed(x.subarray(n - tuner.size), now, s.hz);
     if (hz) s.read.push(1200 * Math.log2(hz / s.hz));
@@ -151,38 +152,54 @@ function tick() {
     if (s.read.length < 5) { m.hit = 0; $('more').textContent = 'Didn’t catch that. Pluck it a bit harder'; s.read = []; tuner.reset(); return; }
     const off = s.read.sort((a, b) => a - b)[s.read.length >> 1];
     if (Math.abs(off) > 150) { m.hit = 0; s.read = []; tuner.reset(); $('more').textContent = 'That sounds like a different string. Try again'; return; }
-    keep('string ' + (guitar.open.length - s.i), x.subarray(n - Math.round(rate * 0.65))); s.level = level; step++;
+    keep('string ' + (guitar.open.length - s.i), x.subarray(n - Math.round(rate * 0.65))); s.peak = m.peak; step++;
     if (Math.abs(off) > 15) { asked = true; screen('That string is out of tune', `It’s ${Math.round(Math.abs(off))} cents ${off < 0 ? 'flat' : 'sharp'}. Tune it first, so it learns the right sound.`, null, [['Go to the tuner', () => { location.href = './#string-' + (s.i + 1); }, true], ['Carry on', show]]); } else show();
     return;
   }
-  if (since < listener.size / rate * 1000 + 70) return;
+  if (since < 650) return;                                  // past the attack, when every string is ringing
+  if (level < least * 0.5) { m.hit = 0; m.ready = now + 300; $('more').textContent = 'That was short or quiet. Let it ring'; return; }
   const h = listener.hear(x.subarray(n - listener.size), [s.name], s.name), clip = x.slice(n - Math.round(rate * 0.65));
-  const accept = () => { strums.push({ name: s.name, heard: h.heard }); keep(s.name, clip); s.got++; if (s.got >= EACH) step++; show(); };
+  const accept = () => { strums.push({ name: s.name, heard: h.heard, level }); keep(s.name, clip); s.got++; if (s.got >= EACH) step++; show(); };
   m.hit = 0; m.ready = now + 500;
-  if (h.name === s.name || h.fit === undefined) return accept();
+  if (h.name === s.name) return accept();
   asked = true;
-  screen(h.name ? `That sounded like ${h.name}` : 'That wasn’t clear', `Did you play ${s.name}?`, diagram(s.name), [[`Yes, it was ${s.name}`, accept, true], ['Try again', show]]);
+  screen(h.name ? `That sounded like ${h.name}` : 'That wasn’t clear', `Did you play ${s.name}?`, diagram(s.name), [['Try again', show, true], [`Yes, it was ${s.name}`, accept]]);
 }
 
 /* ---------- Learning, and an honest score ---------- */
+function learn(rate, strums, room) {
+  const best = (l, v) => l.chords.map(c => [c.name, dot(v, c.template)]).sort((a, b) => b[1] - a[1])[0][0], same = (a, b) => String(shapes[a]) === String(shapes[b]);
+  const build = list => { const p = JSON.parse(JSON.stringify(loadProfile() || Profile.empty())); for (const s of list) Profile.add(p, s.name, s.heard); return Profile.finish(p, guitar.open, shapes); };
+  const plain = new ChordListener(rate, guitar.open, shapes), before = strums.filter(s => same(best(plain, s.heard), s.name)).length;
+  // Each strum is judged by a version that has not heard it, so it can't score well just by remembering.
+  const after = strums.filter(s => same(best(new ChordListener(rate, guitar.open, shapes, build(strums.filter(o => o !== s))), s.heard), s.name)).length;
+  const p = build(strums), levels = strums.map(s => s.level).sort((a, b) => a - b);
+  p.room = +room.toFixed(5); p.loud = +levels[levels.length >> 1].toFixed(5); p.gate = +Math.min(0.006, Math.max(0.0008, room * 0.4)).toFixed(5);
+  saveProfile(p);
+  return { before, after };
+}
+/* An older recording is still on this phone: learn from it again with today's software, leaving out anything that was only noise. */
+async function relearn() {
+  if (loadProfile()) return false;
+  const old = await store('readonly', s => s.get(guitar.id)).catch(() => null);
+  if (!old?.clips) return false;
+  const l = new ChordListener(old.rate, guitar.open, shapes), real = c => Float32Array.from(c.pcm, v => v / 32768), end = x => { const t = x.subarray(x.length - Math.round(old.rate / 5)); return Math.sqrt(t.reduce((a, v) => a + v * v, 0) / t.length); };
+  const quiet = old.clips.find(c => c.label === 'room'), all = old.clips.filter(c => shapes[c.label]).map(c => { const x = real(c); return { name: c.label, x, level: end(x) }; });
+  if (quiet) { const x = real(quiet); for (let i = 0; i + l.size <= x.length; i += l.size / 2) l.learnNoise(x.subarray(i, i + l.size)); }
+  const loudest = Math.max(...all.map(a => a.level)), good = all.filter(a => a.level > loudest * 0.2).map(a => ({ ...a, heard: l.listen(a.x).heard }));
+  if (good.length < 3) return false;
+  learn(old.rate, good, quiet ? end(real(quiet)) : 0.003);
+  return all.length - good.length;
+}
 function finish() {
   const rate = mic.ctx.sampleRate; stop();
   $('progress').firstChild.style.width = '100%'; $('dots').textContent = '';
   if (!strums.length) return screen('Nothing learned yet', 'Strum a few chords and it can start learning.', null, [['Start again', home, true]]);
-  const best = (l, v) => l.chords.map(c => [c.name, dot(v, c.template)]).sort((a, b) => b[1] - a[1])[0][0], same = (a, b) => String(shapes[a]) === String(shapes[b]);
-  const build = list => { const p = JSON.parse(JSON.stringify(loadProfile() || Profile.empty())); for (const s of list) Profile.add(p, s.name, s.heard); return Profile.finish(p, guitar.open, shapes); };
-  const before = strums.filter(s => same(best(listener, s.heard), s.name)).length;
-  // Each strum is judged by a version that has not heard it, so it can't score well just by remembering.
-  const after = strums.filter(s => same(best(new ChordListener(rate, guitar.open, shapes, build(strums.filter(o => o !== s))), s.heard), s.name)).length;
-  const learned = build(strums), fits = strums.map(s => { const l = new ChordListener(rate, guitar.open, shapes, learned); return dot(s.heard, l.chords.find(c => c.name === s.name).template); }).sort((a, b) => a - b);
-  learned.enough = +Math.min(0.6, Math.max(0.45, fits[Math.floor(fits.length * 0.1)] - 0.12)).toFixed(3);      // how sure it must be, based on your own strums
-  learned.gate = +Math.min(0.004, Math.max(0.0008, noise * 2.5)).toFixed(5); learned.noise = noise;
-  saveProfile(learned);
-  let total = 0; for (const c of clips) total += c.pcm.length;
+  const { before, after } = learn(rate, strums, room);
   store('readwrite', s => s.put({ rate, guitar: guitar.id, clips }, guitar.id)).catch(() => {});
   const list = el('ul', ''), li = t => list.append(el('li', t));
   li(`Your chords recognised: ${before} of ${strums.length} before, ${after} of ${strums.length} now`);
-  li(noise < 0.003 ? 'Your room is quiet' : 'It learned your room’s background noise and will ignore it');
+  li(room < 0.006 ? 'Your room is quiet' : 'It learned your room’s background noise and will ignore it');
   li('It keeps learning when you practise a chord in Songs');
   $('result').replaceChildren(list); $('result').hidden = false;
   screen(after > before ? 'It knows your guitar better' : after === before ? 'It has learned your guitar' : 'Learned, but not better yet', after >= before ? 'The tuner, chord check and follow along use this now.' : 'Try once more somewhere quieter, letting each strum ring.', null, [['Try a song', () => { location.href = 'songs.html'; }, true], ['Save the recording', () => save({ rate, guitar: guitar.id, clips })], ['Done', home]]);
@@ -207,6 +224,7 @@ function save({ rate, guitar: id, clips }) {
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 home();
+relearn().then(left => { if (left !== false && !mic) { home(); $('error').textContent = ''; $('more').textContent = `Learned again from your last recording${left ? `, leaving out ${left} that were only background noise` : ''}. More strums make it better.`; } });
 navigator.serviceWorker?.register('sw.js').catch(() => {});
 </script>
 </body>

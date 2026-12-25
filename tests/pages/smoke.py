@@ -33,7 +33,7 @@ async def main():
             print(log); print(await c.inner_text('#result'))
             await c.screenshot(path=str(shots/'cal-end.png'))
             async with c.expect_download() as d: await c.get_by_role('button',name='Save the recording').click()
-            await (await d.value).save_as(str(shots/'cal.wav')); prof=await c.evaluate("JSON.parse(localStorage.getItem('sound-gl1'))"); print({k:prof[k] for k in('enough','gate','noise')},{k:v['n'] for k,v in prof['chords'].items()},len(json.dumps(prof)),'bytes')
+            await (await d.value).save_as(str(shots/'cal.wav')); prof=await c.evaluate("JSON.parse(localStorage.getItem('sound-gl1'))"); print({k:prof[k] for k in('enough','gate','room','loud')},{k:v['n'] for k,v in prof['chords'].items()},len(json.dumps(prof)),'bytes')
             if not log[-1].startswith('It '): fails.append('calibration ended with '+log[-1])
         await b.close()
 asyncio.run(main())

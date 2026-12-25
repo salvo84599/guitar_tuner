@@ -428,13 +428,13 @@ function tick() {
   m.analyser.getFloatTimeDomainData(x);
   const level = rms(n - tenth, n);
   $('listen').style.setProperty('--level', Math.min(1, Math.max(0, 1 + Math.log10(level + 1e-6) / 3)).toFixed(2));
-  m.floor = Math.min(level, 0.003, (m.floor ?? 0.001) * 1.002);          // capped, or steady playing would slowly count as noise
-  const loud = level > Math.max(0.002, m.floor * 2);
+  m.floor = Math.min(level, 0.02, (m.floor ?? 0.001) * 1.004);           // capped, or steady playing would slowly count as noise
+  const loud = level > Math.max(0.002, m.floor * 2, profile ? Math.max(profile.room * 2, profile.loud * 0.06) : 0);
   // Between strums, keep learning what this room sounds like.
   if (loud) m.quiet = now; else if (now - (m.quiet || 0) > 700 && now - (m.learnt || 0) > 400) { m.learnt = now; listener.learnNoise(x); }
   if (doing === 'follow') { if (loud && follower?.hear(listener.fits(x))) showStep(); return; }
   // A jump in loudness is a new strum.
-  if (level > 0.003 && level > rms(n - 2 * tenth, n - tenth) * 1.7) { if (now - m.strum > 150) { m.strum = now; m.waiting ||= now; m.seen = []; m.guess = []; m.done = false; } }
+  if (loud && level > Math.max(0.003, profile ? profile.loud * 0.12 : 0) && level > rms(n - 2 * tenth, n - tenth) * 1.7) { if (now - m.strum > 150) { m.strum = now; m.waiting ||= now; m.seen = []; m.guess = []; m.done = false; } }
   if (!m.strum) return;
   const since = now - m.strum, full = listener.size / rate * 1000 + 40, half = listener.quickSize / rate * 1000 + 40;
   if (!loud) { m.waiting = 0; if (since > 6000) { m.strum = 0; mark(null); invite(); } return; }
@@ -447,6 +447,7 @@ function tick() {
     if (g && m.guess[m.guess.length - 2] === g && has(g) && (!target || sameShape(g, target))) { mark(g, 'heard'); say(target || g, 'Keep it ringing…'); }
     return;
   }
+  if (m.seen.length && since < 620 && !steady) return;      // not sure at first: a slow strum may still be building up
   m.waiting = 0;
   const h = listener.hear(x, current.set, target);
   m.seen.push(h);

@@ -2,7 +2,18 @@
 
 Newest first. All dates are 2026.
 
-## 25 December, afternoon: Calibrate
+## 25 December, 15:00: First lessons from a real guitar
+
+**Changed**
+- Measures how sharp or flat the whole guitar is in a better way, which makes real chords match more closely.
+- Calibration only accepts sounds clearly louder than the room, and waits until every string is ringing.
+- Loudness limits in Songs come from the player's own strums.
+- When a chord isn't clear at first, the chord check listens a little longer.
+
+**Fixed**
+- Room noise could be accepted as a strum and learned. Earlier calibrations are relearned from the recording on the phone, without the noise.
+
+## 25 December, 14:42: Calibrate
 
 **Added**
 - Calibrate page. It learns the room, the strings and common chords, and shows a before-and-after score.

@@ -28,6 +28,12 @@ Follow along worked in tests but not in real use. There were two reasons: steady
 
 **Lesson:** a test that skips part of the real path can't find the bugs there. And slow tests get in the way, so the everyday checks now take seconds.
 
+## 6. The first real recording
+
+A real GL1 recording showed the tuner steady to about one cent, and all 11 real strums named correctly. But four of the 15 "strums" were room noise that the page had accepted. Learning from them made some chords harder to tell apart, while learning from the real ones made them easier.
+
+**Lesson:** what a system learns from matters more than how it learns.
+
 ## Decisions worth remembering
 
 | Decision | Why |

@@ -499,7 +499,7 @@ async function startMic(automatic = false) {
     analyser.fftSize = 2 ** Math.ceil(Math.log2(ctx.sampleRate * 0.16));
     samples = new Float32Array(analyser.fftSize);
     engine = new PitchEngine(ctx.sampleRate, STRINGS.map(s => s.hz));
-    try { engine.gate = JSON.parse(localStorage.getItem('sound-' + $('instrument').value))?.gate || engine.gate; } catch {}   // set by calibration
+    try { const learned = JSON.parse(localStorage.getItem('sound-' + $('instrument').value)); if (learned?.v === 2) engine.gate = learned.gate; } catch {}   // set by calibration
     source.connect(hp).connect(lp).connect(analyser);
     nodes = [source, hp, lp, analyser];
     stream.getAudioTracks()[0].onended = () => { stopMic(); $('error').textContent = 'The microphone was disconnected. Start it again to carry on.'; };
