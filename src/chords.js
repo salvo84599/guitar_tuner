@@ -7,27 +7,33 @@ const LOW = 38, HIGH = 101;
 
 class ChordListener {
   /* open: the open strings as MIDI notes, low to high. shapes: { name: [fret per string, -1 = not played] } */
-  constructor(rate, open, shapes) {
+  /* profile: what calibration has learned about this guitar, phone and room (see Profile). */
+  constructor(rate, open, shapes, profile = null) {
     this.rate = rate; this.open = open; this.size = 16384; this.quickSize = 8192;
     const hann = n => Float32Array.from({ length: n }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / n));
     this.window = hann(this.size); this.quickWindow = hann(this.quickSize);
+    this.noise = null; this.tone = profile?.tone || null; this.learned = profile?.chords || {}; this.enough = profile?.enough || 0.6;
     this.chords = Object.entries(shapes).map(([name, frets]) => {
       const notes = frets.map((f, s) => f < 0 ? null : open[s] + f), sounding = notes.filter(n => n !== null);
-      return { name, frets, notes, sounding, template: this.template(sounding) };
+      return { name, frets, notes, sounding, template: this.template(sounding, this.learned[name]) };
     });
   }
-  template(notes) {
+  /* What a chord should sound like: theory, shaped by this phone's tone, moved towards real strums as they are collected. */
+  template(notes, real) {
     const t = new Float32Array(HIGH - LOW);
     for (const n of notes) PARTIALS.forEach((p, h) => { const k = n + p - LOW; if (k < t.length) t[k] += this.pickup(n + p) / (h + 1) ** 1.2; });
-    for (let i = 0; i < t.length; i++) t[i] = Math.sqrt(t[i]);
-    return unit(t);
+    for (let i = 0; i < t.length; i++) t[i] = Math.sqrt(t[i]) * (this.tone ? this.tone[i] : 1);
+    const theory = unit(t);
+    if (!real?.n) return theory;
+    const w = real.n / (real.n + 1);
+    return unit(theory.map((v, i) => (1 - w) * v + w * real.mean[i]));
   }
   pickup(m) { const f = midiHz(m); return 1 / (1 + (130 / f) ** 2); }   // phone microphones hear little below 130 Hz
 
   /* What is sounding at each semitone, allowing for a guitar that is a little sharp or flat overall. */
   listen(x, quick) {
     const window = quick ? this.quickWindow : this.window, n = window.length, bin = this.rate / n;
-    const mags = spectrum(x.length === n ? x : x.subarray(x.length - n), window);
+    const mags = this.clean(spectrum(x.length === n ? x : x.subarray(x.length - n), window));
     const top = (hz, cents) => {
       let best = 0, at = 0; const a = Math.max(1, Math.floor(hz * 2 ** (-cents / 1200) / bin)), b = Math.ceil(hz * 2 ** (cents / 1200) / bin);
       for (let i = a; i <= b; i++) if (mags[i] > best) { best = mags[i]; at = i; }
@@ -42,12 +48,38 @@ class ChordListener {
     const level = Float32Array.from({ length: HIGH - LOW }, (_, i) => top(midiHz(LOW + i + shift / 100), 32)[0]);
     return { mags, bin, top, shift, level, heard: unit(level.map(Math.sqrt)) };
   }
+  /* Noise removal, in two steps.
+     1. Subtract the room: its power at each frequency, learned while nobody plays.
+     2. Subtract what is spread out: a string is a narrow peak, while breath, knocks and hiss are broad.
+        The broad part is a moving average that ignores peaks. */
+  clean(mags) {
+    const n = mags.length, quick = n < this.size / 2, out = new Float32Array(n);
+    if (this.noise) for (let i = 0; i < n; i++) {
+      const k = quick ? this.noise[2 * i] / 2 : this.noise[i], p = mags[i] * mags[i];      // half the window holds half the noise power
+      out[i] = Math.sqrt(Math.max(p - 2.5 * k, 0.01 * p));
+    } else out.set(mags);
+    const half = quick ? 14 : 24, average = v => {
+      const a = new Float32Array(n); let sum = 0;
+      for (let i = -half; i < n; i++) { if (i + half < n) sum += v[i + half]; if (i - half - 1 >= 0) sum -= v[i - half - 1]; if (i >= 0) a[i] = sum / (Math.min(n - 1, i + half) - Math.max(0, i - half) + 1); }
+      return a;
+    };
+    const first = average(out), floor = average(out.map((v, i) => Math.min(v, first[i])));
+    for (let i = 0; i < n; i++) out[i] = Math.max(0, out[i] - 1.5 * floor[i]);
+    return out;
+  }
+  /* Call while nobody plays. */
+  learnNoise(x) {
+    const now = spectrum(x, this.window).map(v => v * v);
+    if (!this.noise) this.noise = now; else for (let i = 0; i < now.length; i++) this.noise[i] += 0.15 * (now[i] - this.noise[i]);
+  }
+
+/* How well every chord matches the sound right now. */
   fits(x) { const { heard } = this.listen(x, true); return Object.fromEntries(this.chords.map(c => [c.name, dot(heard, c.template)])); }
   /* A first guess, from half as much sound. */
   quick(x, names) {
     let best = null, fit = 0;
     for (const [name, f] of Object.entries(this.fits(x))) { const v = f + (names.includes(name) ? 0.015 : 0); if (v > fit) { fit = v; best = name; } }
-    return fit > 0.72 ? best : null;
+    return fit > this.enough ? best : null;
   }
 
   /* x: the newest `size` samples. names: the chords worth naming first (this song's).
@@ -58,14 +90,14 @@ class ChordListener {
     const top = ranked[0];
     if (target) {
       const aim = ranked.find(r => r.c.name === target), same = String(aim.c.frets) === String(top.c.frets);
-      if (top.fit < 0.72) return { name: null, fit: top.fit, problems: [] };
-      if (same) return { name: target, fit: aim.fit, ...this.check(aim.c, sound) };
-      if (aim.fit < top.fit - 0.16) return { name: top.c.name, fit: top.fit, problems: [], missed: true };
+      if (top.fit < this.enough) return { name: null, fit: top.fit, problems: [], heard };
+      if (same) return { name: target, fit: aim.fit, heard, ...this.check(aim.c, sound) };
+      if (aim.fit < top.fit - 0.16) return { name: top.c.name, fit: top.fit, problems: [], missed: true, heard };
       const { problems, tuning } = this.check(aim.c, sound);
-      return { name: target, fit: aim.fit, problems: problems.length ? problems : [{ string: -1, kind: 'wrong' }], tuning };
+      return { name: target, fit: aim.fit, problems: problems.length ? problems : [{ string: -1, kind: 'wrong' }], tuning, heard };
     }
-    if (top.fit < 0.72) return { name: null, fit: top.fit, problems: [] };
-    return { name: top.c.name, fit: top.fit, ...this.check(top.c, sound) };
+    if (top.fit < this.enough) return { name: null, fit: top.fit, problems: [], heard };
+    return { name: top.c.name, fit: top.fit, heard, ...this.check(top.c, sound) };
   }
 
   /* Is every string ringing, and nothing else? Only says so when the sound really shows it. */
@@ -112,22 +144,62 @@ class ChordListener {
     return { tuning, problems: problems.filter(p => p.kind !== 'quiet' || !problems.some(q => q.string === p.string && q.kind === 'open')) };
   }
 }
-/* Follows a song: given the chords in order, notices when the player moves to the next one.
-   It only has to tell the present chord from the next, which is far easier than naming any chord. */
+/* Follows a song by probability. Every chord in the song is a place the player might be. Each moment of sound makes
+   the places whose chord matches more likely, and the player mostly stays, often moves on by one, and rarely jumps.
+   Because every place is always considered, it finds its way back after a mistake, a repeat or a skipped line. */
 class ChordFollower {
-  constructor(steps, sameShape) { this.steps = steps; this.same = sameShape; this.go(-1); }
-  go(i) { this.at = i; this.ready = this.skip = 0; }
-  /* fits: how well each chord matches the sound now. Returns true when it moves on. */
+  constructor(steps, sameShape) { this.steps = steps; this.same = sameShape; this.names = [...new Set(steps)]; this.go(-1); }
+  go(i) {
+    const n = this.steps.length;
+    this.at = i; this.p = new Float64Array(n);
+    if (i < 0) for (let k = 0; k < n; k++) this.p[k] = (k ? 0.3 / n : 0.7); else this.p[i] = 1;
+  }
+  /* fits: how well each chord matches the sound now. Returns true when the place on screen should move. */
   hear(fits) {
-    const now = this.at < 0 ? 0.6 : fits[this.steps[this.at]], next = this.steps[this.at + 1], after = this.steps[this.at + 2];
-    if (!next) return false;
-    this.ready = fits[next] > 0.68 && fits[next] > now + 0.03 ? this.ready + 1 : 0;
-    this.skip = after && this.at >= 0 && !this.same(after, this.steps[this.at]) && fits[after] > 0.72 && fits[after] > Math.max(now, fits[next]) + 0.06 ? this.skip + 1 : 0;
-    if (this.ready >= 2) { this.go(this.at + 1); return true; }
-    if (this.skip >= 7) { this.go(this.at + 2); return true; }        // one was missed: catch up
-    return false;
+    const { steps, p } = this, n = steps.length, best = Math.max(...this.names.map(c => fits[c]));
+    if (best < 0.4) return false;                        // talking, or nothing like this song
+    const next = new Float64Array(n);
+    let sum = 0;
+    for (let k = 0; k < n; k++) {
+      const come = p[k] * 0.915 + (k ? p[k - 1] * 0.08 : 0) + (k > 1 ? p[k - 2] * 0.002 : 0) + 0.002 / n;
+      next[k] = come * Math.exp(7 * (fits[steps[k]] - best));
+      sum += next[k];
+    }
+    let top = 0;
+    for (let k = 0; k < n; k++) { next[k] /= sum; if (next[k] > next[top]) top = k; }
+    this.p = next;
+    const near = top === this.at + 1;
+    if (top === this.at || next[top] < (near ? 0.55 : 0.8)) return false;
+    this.at = top;
+    return true;
   }
 }
+
+/* What calibration learns. Kept on the phone, one per guitar, and small: numbers only, no sound. */
+const Profile = {
+  empty: () => ({ v: 1, noise: 0, chords: {}, tone: null, enough: 0.6 }),
+  /* Adds one real strum. Recent strums count more, so it keeps up with new strings or a new room. */
+  add(profile, name, heard) {
+    const c = profile.chords[name] ??= { n: 0, mean: Array(heard.length).fill(0) }, k = Math.min(c.n, 11);
+    c.mean = [...unit(Float32Array.from(c.mean, (v, i) => (v * k + heard[i]) / (k + 1)))].map(v => +v.toFixed(4)); c.n++;
+  },
+  /* This phone's tone: how real strums differ from theory at each pitch, smoothed. It improves chords never recorded. */
+  finish(profile, open, shapes) {
+    profile.tone = null;
+    const plain = new ChordListener(48000, open, shapes), n = HIGH - LOW, top = new Float64Array(n), low = new Float64Array(n);
+    for (const [name, c] of Object.entries(profile.chords)) {
+      const t = plain.chords.find(x => x.name === name)?.template;
+      if (t) for (let i = 0; i < n; i++) if (t[i] > 0.05) { top[i] += c.mean[i]; low[i] += t[i]; }
+    }
+    const raw = Array.from(top, (v, i) => low[i] ? Math.log((v + 0.02) / (low[i] + 0.02)) : null);
+    profile.tone = raw.map((_, i) => {
+      let a = 0, w = 0;
+      for (let k = Math.max(0, i - 6); k <= Math.min(n - 1, i + 6); k++) if (raw[k] !== null) { const g = Math.exp(-((k - i) ** 2) / 8); a += g * raw[k]; w += g; }
+      return +Math.min(2.5, Math.max(0.4, w ? Math.exp(a / w) : 1)).toFixed(3);
+    });
+    return profile;
+  },
+};
 function unit(v) { let s = 0; for (const x of v) s += x * x; s = Math.sqrt(s) || 1; return v.map(x => x / s); }
 function dot(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; }
 /* Strength of each frequency (a standard fast Fourier transform). */

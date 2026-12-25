@@ -31,11 +31,13 @@ def fill(page, **parts):
     return page
 
 (OUT / 'index.html').write_text(fill(tuner, ICON=icon, **{'ENGINE\n': read('engine.js')}), encoding='utf-8')
-(OUT / 'songs.html').write_text(fill(read('songs.template.html'), ICON=icon, CHORDBOOK=read('chordbook.json'), GUITARLIST=guitars,
+(OUT / 'songs.html').write_text(fill(read('songs.template.html'), ICON=icon, SHARED=read('shared.js'), CHORDBOOK=read('chordbook.json'), GUITARLIST=guitars,
     **{'CHORDENGINE\n': read('chords.js'), 'DATA;': read('songs.json') + ';'}), encoding='utf-8')
+(OUT / 'calibrate.html').write_text(fill(read('calibrate.template.html'), ICON=icon, SHARED=read('shared.js'), CHORDBOOK=read('chordbook.json'),
+    GUITARLIST=guitars, **{'CHORDENGINE\n': read('chords.js'), 'TUNERENGINE\n': read('engine.js')}), encoding='utf-8')
 (OUT / 'manifest.webmanifest').write_text(json.dumps(dict(
     name='Guitar tuner and songs', short_name='Tuner', start_url='./', scope='./', display='standalone',
     background_color='#ffffff', theme_color='#ffffff', icons=[dict(src='icon.png', sizes='192x192', type='image/png')]), indent=1))
 shutil.copy(SRC / 'icon.png', OUT / 'icon.png')
 shutil.copy(SRC / 'sw.js', OUT / 'sw.js')
-print('Built index.html, songs.html, manifest.webmanifest, icon.png and sw.js')
+print('Built index.html, songs.html, calibrate.html, manifest.webmanifest, icon.png and sw.js')

@@ -1,6 +1,6 @@
 // Keeps a copy of the pages on the phone, so they open without internet. Online, the newest version always wins.
-const NAME = 'tuner-1';
-const FILES = ['./', 'songs.html', 'manifest.webmanifest', 'icon.png', 'pdfjs/pdf.min.mjs', 'pdfjs/pdf.worker.min.mjs'];
+const NAME = 'tuner-2';
+const FILES = ['./', 'songs.html', 'calibrate.html', 'manifest.webmanifest', 'icon.png', 'pdfjs/pdf.min.mjs', 'pdfjs/pdf.worker.min.mjs'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(all => Promise.all(all.filter(k => k !== NAME).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

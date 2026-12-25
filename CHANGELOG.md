@@ -1,0 +1,42 @@
+# Changelog
+
+Newest first. All dates are 2026.
+
+## 25 December, afternoon: Calibrate
+
+**Added**
+- Calibrate page. It learns the room, the strings and common chords, and shows a before-and-after score.
+- Noise removal for chord check, follow along and calibration.
+- **I played it right** button, and learning from correct strums while practising.
+- Option to save the calibration recording as a WAV file.
+- Source code, tests and documentation in this repository.
+- Quick checks that take seconds.
+
+**Changed**
+- Follow along now weighs every place in the song, so it can recover when lost.
+
+**Fixed**
+- Follow along stopped hearing the guitar during steady playing.
+- The tuner could read a note three times too low, and wrongly say "Tighten".
+
+## 25 December, 13:59: Coach
+
+**Added:** guided tuning, out-of-tune warning, follow along, words as text with adjustable size, key change, offline use.
+**Changed:** faster chord check. The same guitar list on every page.
+
+## 25 December, 13:29: Chord check
+
+**Added:** checks chords through the microphone, practises a chosen chord, and supports GL1, standard guitar and Loog Mini.
+
+## 25 December, 11:54: Chords in view
+
+**Added:** a strip of chord diagrams that stays on screen while scrolling.
+
+## 25 December, 10:08 to 10:37: Songs
+
+**Added:** Songs page with search and filters, reading the player's own PDF.
+**Changed:** calmer tuner, with "in tune" at 8 cents. Larger chord diagrams.
+
+## 25 December, 09:54: First release
+
+**Added:** tuner for five instruments, with automatic and single-string modes and reference notes.

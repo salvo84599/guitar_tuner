@@ -1,0 +1,44 @@
+/* ---------- Guitars and chord diagrams ---------- */
+// Every chord: [fret on each string, low to high (-1 = not played), fingers as [first string, last string, fret, finger]]
+const BOOK = CHORDBOOK;
+const GUITARS = GUITARLIST;
+const NOTES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+const remember = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch {} return null; };
+let guitar = GUITARS.find(g => g.id === remember('instrument')) || GUITARS[0], shapes = {};
+function useGuitar(g) {
+  guitar = g;
+  // Guitars with fewer strings use the thinnest strings of the same shape.
+  shapes = Object.fromEntries(Object.entries(BOOK).map(([k, v]) => [k, v[0].slice(6 - g.open.length)]));
+}
+useGuitar(guitar);
+const sameShape = (a, b) => !!a && !!b && String(shapes[a]) === String(shapes[b]);
+function shift(name, steps) {
+  const [, root, kind] = name.match(/^([A-G][b#]?)(.*)$/);
+  return NOTES[(NOTES.indexOf(root) + steps + 120) % 12] + kind;
+}
+const COLOURS = ['#1f6fd8', '#1f6fd8', '#17834a', '#cf6a00', '#b52d86'];
+function diagram(name) {
+  const frets = shapes[name], n = frets.length, skip = 6 - n, gap = n > 4 ? 10 : 13, left = 36 - (n - 1) * gap / 2, x = s => left + s * gap;
+  const high = Math.max(...frets), base = high > 4 ? Math.min(...frets.filter(f => f > 0)) : 1, top = 34, step = 12.5, y = f => top + (f - base + .5) * step;
+  let d = '';
+  for (let f = 1; f <= 4; f++) d += `<path d="M${x(0)} ${top + f * step}H${x(n - 1)}" stroke="#c9cfd6" stroke-width=".8"/>`;
+  frets.forEach((f, s) => {
+    d += `<path d="M${x(s)} ${top}V${top + 4 * step}" stroke="${f < 0 ? '#c9cfd6' : '#5d6875'}" stroke-width="${1.7 - (s + skip) * .2}"/>`;
+    if (f < 0) d += `<path d="M${x(s) - 2.2} ${top - 9.2}l4.4 4.4m0-4.4l-4.4 4.4" stroke="#c62f2f" stroke-width="1.2"/>`;
+    if (f === 0) d += `<circle cx="${x(s)}" cy="${top - 7}" r="2.4" fill="none" stroke="#1d2530"/>`;
+  });
+  d += base === 1 ? `<path d="M${x(0) - 1} ${top}H${x(n - 1) + 1}" stroke="#1d2530" stroke-width="2.4"/>` : `<text x="36" y="${top + 4 * step + 11}" font-size="8.5" fill="#c62f2f">starts at fret ${base}</text>`;
+  for (let [a, b, f, finger] of BOOK[name][1]) {
+    a = Math.max(0, a - skip); b -= skip;
+    if (b < 0) continue;
+    d += `<rect x="${x(a) - 4.7}" y="${y(f) - 4.7}" width="${x(b) - x(a) + 9.4}" height="9.4" rx="4.7" fill="${COLOURS[finger]}"/><text x="${(x(a) + x(b)) / 2}" y="${y(f) + 2.6}" font-size="7.4" fill="#fff">${finger}</text>`;
+  }
+  const t = document.createElement('template');
+  t.innerHTML = `<svg viewBox="0 0 72 98" data-chord="${name}" role="img" aria-label="${name} chord" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700"><text x="36" y="16" font-size="16" fill="#0b4aa2">${name}</text>${d}</svg>`;
+  return t.content.firstChild;
+}
+
+/* ---------- What calibration has learned, per guitar ---------- */
+const loadProfile = () => { try { return JSON.parse(remember('sound-' + guitar.id)) || null; } catch { return null; } };
+const saveProfile = p => remember('sound-' + guitar.id, JSON.stringify(p));
+

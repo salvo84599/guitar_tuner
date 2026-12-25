@@ -9,7 +9,7 @@ const GATE = 0.0015;                           // quietest sound that counts as 
 const SETTLE = 130;                            // ms ignored after each pluck, while the string is still sharp
 
 class PitchEngine {
-  constructor(rate, strings = []) { this.strings = strings; this.rate = rate; this.size = Math.ceil(rate * 0.16); this.half = new Float32Array(Math.ceil(rate * 0.04)); this.nsdf = new Float32Array(Math.ceil(rate / MIN_HZ) + 4); this.floor = 0.001; this.reset(); }
+  constructor(rate, strings = []) { this.strings = strings; this.rate = rate; this.size = Math.ceil(rate * 0.16); this.half = new Float32Array(Math.ceil(rate * 0.04)); this.nsdf = new Float32Array(Math.ceil(rate / MIN_HZ) + 4); this.floor = 0.001; this.gate = GATE; this.reset(); }
   reset() { this.value = null; this.recent = []; this.levels = []; this.pluck = -1e9; this.last = 0; this.apart = 0; this.open = false; this.fresh = true; }
 
   /* x: the newest `size` samples. Returns steady Hz, or 0 when there is nothing new to show.
@@ -23,8 +23,8 @@ class PitchEngine {
     this.levels.push([now, level]);
     while (this.levels.length > 2 && now - this.levels[0][0] > 60) this.levels.shift();
     const before = Math.min(...this.levels.map(l => l[1]));
-    if (level > GATE && level > before * 2.2) { this.pluck = now; this.recent = []; this.apart = 0; this.fresh = true; }
-    this.open = body > Math.max(GATE * (this.open ? 0.5 : 1), this.floor * 2);
+    if (level > this.gate && level > before * 2.2) { this.pluck = now; this.recent = []; this.apart = 0; this.fresh = true; }
+    this.open = body > Math.max(this.gate * (this.open ? 0.5 : 1), this.floor * 2);
     if (!this.open || now - this.pluck < SETTLE) return 0;
 
     const total = body * body, len = Math.round(rate * 0.12), start = x.length - len;

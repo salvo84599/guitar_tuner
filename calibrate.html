@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Calibrate</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon apple-touch-icon" sizes="192x192" href="data:image/png;base64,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">
+<style>
+:root { color-scheme: light; --ink: #16191a; --soft: #687073; --quiet: #eff1f1; --good: #12824a; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { display: flex; flex-direction: column; max-width: 420px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; padding: 16px 20px 80px; text-align: center; }
+button, select, .file { min-height: 50px; padding: 0 22px; border: 0; border-radius: 99px; background: var(--quiet); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+button.main { background: var(--ink); color: #fff; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+[hidden] { display: none !important; }
+#progress { height: 6px; border-radius: 3px; background: var(--quiet); overflow: hidden; }
+#progress i { display: block; height: 100%; width: 0; background: var(--good); transition: width .3s; }
+h1 { font-size: 30px; line-height: 1.15; margin: 26px 0 6px; }
+#more { color: var(--soft); margin: 0 0 14px; min-height: 45px; }
+#picture { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 190px; }
+#picture svg { width: min(230px, 62vw); height: auto; }
+#picture b { font-size: 110px; line-height: 1; letter-spacing: -.04em; }
+#dots { min-height: 26px; font-size: 22px; letter-spacing: 6px; color: var(--good); }
+#level { height: 10px; margin: 10px 0 16px; border-radius: 5px; background: linear-gradient(90deg, #8fcfaa calc(var(--level, 0) * 100%), var(--quiet) 0); }
+#buttons { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+#result { text-align: left; }
+#result li { margin: 0 0 8px; }
+#error { color: #a3301f; }
+nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; background: #fff; border-top: 1px solid #e6eaea; }
+nav a { flex: 1; max-width: 210px; padding: 16px 4px; text-align: center; text-decoration: none; color: var(--soft); }
+nav a[aria-current] { color: var(--ink); font-weight: 650; }
+</style>
+</head>
+<body>
+<main>
+  <div id="progress"><i></i></div>
+  <h1 id="title" role="status"></h1>
+  <p id="more"></p>
+  <div id="picture"></div>
+  <div id="result" hidden></div>
+  <div id="dots" aria-hidden="true"></div>
+  <div id="level" hidden></div>
+  <p id="error" role="alert"></p>
+  <div id="buttons"></div>
+</main>
+<nav><a href="./">Tuner</a><a href="songs.html">Songs</a><a href="calibrate.html" aria-current="page">Calibrate</a></nav>
+<script type="module">
+const $ = id => document.getElementById(id);
+const el = (tag, text) => { const n = document.createElement(tag); n.textContent = text; return n; };
+/* ---------- Guitars and chord diagrams ---------- */
+// Every chord: [fret on each string, low to high (-1 = not played), fingers as [first string, last string, fret, finger]]
+const BOOK = {"A":[[-1,0,2,2,2,0],[[2,2,2,1],[3,3,2,2],[4,4,2,3]]],"A7":[[-1,0,2,0,2,0],[[2,2,2,2],[4,4,2,3]]],"Ab":[[4,6,6,5,4,4],[[0,5,4,1],[1,1,6,3],[2,2,6,4],[3,3,5,2]]],"Abm":[[4,6,6,4,4,4],[[0,5,4,1],[1,1,6,3],[2,2,6,4]]],"Am":[[-1,0,2,2,1,0],[[2,2,2,2],[3,3,2,3],[4,4,1,1]]],"B":[[-1,2,4,4,4,2],[[1,5,2,1],[2,2,4,2],[3,3,4,3],[4,4,4,4]]],"B7":[[-1,2,1,2,0,2],[[1,1,2,2],[2,2,1,1],[3,3,2,3],[5,5,2,4]]],"Bb":[[-1,1,3,3,3,1],[[1,5,1,1],[2,2,3,2],[3,3,3,3],[4,4,3,4]]],"Bb7":[[-1,1,3,1,3,1],[[1,5,1,1],[2,2,3,3],[4,4,3,4]]],"Bbm":[[-1,1,3,3,2,1],[[1,5,1,1],[2,2,3,3],[3,3,3,4],[4,4,2,2]]],"Bm":[[-1,2,4,4,3,2],[[1,5,2,1],[2,2,4,3],[3,3,4,4],[4,4,3,2]]],"C":[[-1,3,2,0,1,0],[[1,1,3,3],[2,2,2,2],[4,4,1,1]]],"C#":[[-1,4,6,6,6,4],[[1,5,4,1],[2,2,6,2],[3,3,6,3],[4,4,6,4]]],"C#7":[[-1,4,6,4,6,4],[[1,5,4,1],[2,2,6,3],[4,4,6,4]]],"C#m":[[-1,4,6,6,5,4],[[1,5,4,1],[2,2,6,3],[3,3,6,4],[4,4,5,2]]],"C7":[[-1,3,2,3,1,0],[[1,1,3,3],[2,2,2,2],[3,3,3,4],[4,4,1,1]]],"Cm":[[-1,3,5,5,4,3],[[1,5,3,1],[2,2,5,3],[3,3,5,4],[4,4,4,2]]],"D":[[-1,-1,0,2,3,2],[[3,3,2,1],[4,4,3,3],[5,5,2,2]]],"D7":[[-1,-1,0,2,1,2],[[3,3,2,2],[4,4,1,1],[5,5,2,3]]],"Ddim":[[-1,-1,0,1,0,1],[[3,3,1,1],[5,5,1,2]]],"Dm":[[-1,-1,0,2,3,1],[[3,3,2,2],[4,4,3,3],[5,5,1,1]]],"E":[[0,2,2,1,0,0],[[1,1,2,2],[2,2,2,3],[3,3,1,1]]],"E7":[[0,2,0,1,0,0],[[1,1,2,2],[3,3,1,1]]],"Eb":[[-1,6,8,8,8,6],[[1,5,6,1],[2,2,8,2],[3,3,8,3],[4,4,8,4]]],"Eb7":[[-1,6,8,6,8,6],[[1,5,6,1],[2,2,8,3],[4,4,8,4]]],"Ebdim":[[-1,-1,1,2,1,2],[[2,2,1,1],[3,3,2,3],[4,4,1,2],[5,5,2,4]]],"Ebm":[[-1,6,8,8,7,6],[[1,5,6,1],[2,2,8,3],[3,3,8,4],[4,4,7,2]]],"Edim":[[-1,-1,2,3,2,3],[[2,2,2,1],[3,3,3,3],[4,4,2,2],[5,5,3,4]]],"Em":[[0,2,2,0,0,0],[[1,1,2,2],[2,2,2,3]]],"F":[[1,3,3,2,1,1],[[0,5,1,1],[1,1,3,3],[2,2,3,4],[3,3,2,2]]],"F#":[[2,4,4,3,2,2],[[0,5,2,1],[1,1,4,3],[2,2,4,4],[3,3,3,2]]],"F#7":[[2,4,2,3,2,2],[[0,5,2,1],[1,1,4,3],[3,3,3,2]]],"F#m":[[2,4,4,2,2,2],[[0,5,2,1],[1,1,4,3],[2,2,4,4]]],"F7":[[1,3,1,2,1,1],[[0,5,1,1],[1,1,3,3],[3,3,2,2]]],"Fm":[[1,3,3,1,1,1],[[0,5,1,1],[1,1,3,3],[2,2,3,4]]],"G":[[3,2,0,0,0,3],[[0,0,3,2],[1,1,2,1],[5,5,3,3]]],"G7":[[3,2,0,0,0,1],[[0,0,3,3],[1,1,2,2],[5,5,1,1]]],"Gm":[[3,5,5,3,3,3],[[0,5,3,1],[1,1,5,3],[2,2,5,4]]],"Ab7":[[4,6,4,5,4,4],[[0,5,4,1],[1,1,6,3],[3,3,5,2]]],"Cdim":[[-1,-1,1,2,1,2],[[2,2,1,1],[3,3,2,3],[4,4,1,2],[5,5,2,4]]],"C#dim":[[-1,-1,2,3,2,3],[[2,2,2,1],[3,3,3,3],[4,4,2,2],[5,5,3,4]]],"Fdim":[[-1,-1,0,1,0,1],[[3,3,1,1],[5,5,1,2]]],"F#dim":[[-1,-1,1,2,1,2],[[2,2,1,1],[3,3,2,3],[4,4,1,2],[5,5,2,4]]],"Gdim":[[-1,-1,2,3,2,3],[[2,2,2,1],[3,3,3,3],[4,4,2,2],[5,5,3,4]]],"Abdim":[[-1,-1,0,1,0,1],[[3,3,1,1],[5,5,1,2]]],"Adim":[[-1,-1,1,2,1,2],[[2,2,1,1],[3,3,2,3],[4,4,1,2],[5,5,2,4]]],"Bbdim":[[-1,-1,2,3,2,3],[[2,2,2,1],[3,3,3,3],[4,4,2,2],[5,5,3,4]]],"Bdim":[[-1,-1,0,1,0,1],[[3,3,1,1],[5,5,1,2]]]};
+const GUITARS = [{"id": "gl1", "label": "Yamaha GL1", "open": [45, 50, 55, 60, 64, 69]}, {"id": "guitar", "label": "Standard guitar", "open": [40, 45, 50, 55, 59, 64]}, {"id": "loog", "label": "Loog Mini", "open": [55, 59, 64]}, {"id": "toy-uke", "label": "4-string toy (G C E A)", "open": [67, 60, 64, 69]}, {"id": "toy-guitar", "label": "4-string toy (D G B E)", "open": [50, 55, 59, 64]}];
+const NOTES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+const remember = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch {} return null; };
+let guitar = GUITARS.find(g => g.id === remember('instrument')) || GUITARS[0], shapes = {};
+function useGuitar(g) {
+  guitar = g;
+  // Guitars with fewer strings use the thinnest strings of the same shape.
+  shapes = Object.fromEntries(Object.entries(BOOK).map(([k, v]) => [k, v[0].slice(6 - g.open.length)]));
+}
+useGuitar(guitar);
+const sameShape = (a, b) => !!a && !!b && String(shapes[a]) === String(shapes[b]);
+function shift(name, steps) {
+  const [, root, kind] = name.match(/^([A-G][b#]?)(.*)$/);
+  return NOTES[(NOTES.indexOf(root) + steps + 120) % 12] + kind;
+}
+const COLOURS = ['#1f6fd8', '#1f6fd8', '#17834a', '#cf6a00', '#b52d86'];
+function diagram(name) {
+  const frets = shapes[name], n = frets.length, skip = 6 - n, gap = n > 4 ? 10 : 13, left = 36 - (n - 1) * gap / 2, x = s => left + s * gap;
+  const high = Math.max(...frets), base = high > 4 ? Math.min(...frets.filter(f => f > 0)) : 1, top = 34, step = 12.5, y = f => top + (f - base + .5) * step;
+  let d = '';
+  for (let f = 1; f <= 4; f++) d += `<path d="M${x(0)} ${top + f * step}H${x(n - 1)}" stroke="#c9cfd6" stroke-width=".8"/>`;
+  frets.forEach((f, s) => {
+    d += `<path d="M${x(s)} ${top}V${top + 4 * step}" stroke="${f < 0 ? '#c9cfd6' : '#5d6875'}" stroke-width="${1.7 - (s + skip) * .2}"/>`;
+    if (f < 0) d += `<path d="M${x(s) - 2.2} ${top - 9.2}l4.4 4.4m0-4.4l-4.4 4.4" stroke="#c62f2f" stroke-width="1.2"/>`;
+    if (f === 0) d += `<circle cx="${x(s)}" cy="${top - 7}" r="2.4" fill="none" stroke="#1d2530"/>`;
+  });
+  d += base === 1 ? `<path d="M${x(0) - 1} ${top}H${x(n - 1) + 1}" stroke="#1d2530" stroke-width="2.4"/>` : `<text x="36" y="${top + 4 * step + 11}" font-size="8.5" fill="#c62f2f">starts at fret ${base}</text>`;
+  for (let [a, b, f, finger] of BOOK[name][1]) {
+    a = Math.max(0, a - skip); b -= skip;
+    if (b < 0) continue;
+    d += `<rect x="${x(a) - 4.7}" y="${y(f) - 4.7}" width="${x(b) - x(a) + 9.4}" height="9.4" rx="4.7" fill="${COLOURS[finger]}"/><text x="${(x(a) + x(b)) / 2}" y="${y(f) + 2.6}" font-size="7.4" fill="#fff">${finger}</text>`;
+  }
+  const t = document.createElement('template');
+  t.innerHTML = `<svg viewBox="0 0 72 98" data-chord="${name}" role="img" aria-label="${name} chord" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700"><text x="36" y="16" font-size="16" fill="#0b4aa2">${name}</text>${d}</svg>`;
+  return t.content.firstChild;
+}
+
+/* ---------- What calibration has learned, per guitar ---------- */
+const loadProfile = () => { try { return JSON.parse(remember('sound-' + guitar.id)) || null; } catch { return null; } };
+const saveProfile = p => remember('sound-' + guitar.id, JSON.stringify(p));
+
+
+/* ---------- Chord listener ----------
+   Knows which notes a chord shape should make on this guitar, then checks what it hears:
+   which shape fits best, whether each string is ringing, and whether a wrong note is sounding. */
+const midiHz = m => 440 * 2 ** ((m - 69) / 12);
+const PARTIALS = [0, 12, 19, 24, 28, 31, 34, 36];       // a string's overtones, in semitones above it
+const LOW = 38, HIGH = 101;
+
+class ChordListener {
+  /* open: the open strings as MIDI notes, low to high. shapes: { name: [fret per string, -1 = not played] } */
+  /* profile: what calibration has learned about this guitar, phone and room (see Profile). */
+  constructor(rate, open, shapes, profile = null) {
+    this.rate = rate; this.open = open; this.size = 16384; this.quickSize = 8192;
+    const hann = n => Float32Array.from({ length: n }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / n));
+    this.window = hann(this.size); this.quickWindow = hann(this.quickSize);
+    this.noise = null; this.tone = profile?.tone || null; this.learned = profile?.chords || {}; this.enough = profile?.enough || 0.6;
+    this.chords = Object.entries(shapes).map(([name, frets]) => {
+      const notes = frets.map((f, s) => f < 0 ? null : open[s] + f), sounding = notes.filter(n => n !== null);
+      return { name, frets, notes, sounding, template: this.template(sounding, this.learned[name]) };
+    });
+  }
+  /* What a chord should sound like: theory, shaped by this phone's tone, moved towards real strums as they are collected. */
+  template(notes, real) {
+    const t = new Float32Array(HIGH - LOW);
+    for (const n of notes) PARTIALS.forEach((p, h) => { const k = n + p - LOW; if (k < t.length) t[k] += this.pickup(n + p) / (h + 1) ** 1.2; });
+    for (let i = 0; i < t.length; i++) t[i] = Math.sqrt(t[i]) * (this.tone ? this.tone[i] : 1);
+    const theory = unit(t);
+    if (!real?.n) return theory;
+    const w = real.n / (real.n + 1);
+    return unit(theory.map((v, i) => (1 - w) * v + w * real.mean[i]));
+  }
+  pickup(m) { const f = midiHz(m); return 1 / (1 + (130 / f) ** 2); }   // phone microphones hear little below 130 Hz
+
+  /* What is sounding at each semitone, allowing for a guitar that is a little sharp or flat overall. */
+  listen(x, quick) {
+    const window = quick ? this.quickWindow : this.window, n = window.length, bin = this.rate / n;
+    const mags = this.clean(spectrum(x.length === n ? x : x.subarray(x.length - n), window));
+    const top = (hz, cents) => {
+      let best = 0, at = 0; const a = Math.max(1, Math.floor(hz * 2 ** (-cents / 1200) / bin)), b = Math.ceil(hz * 2 ** (cents / 1200) / bin);
+      for (let i = a; i <= b; i++) if (mags[i] > best) { best = mags[i]; at = i; }
+      return [best, at];
+    };
+    let shift = 0, most = 0;
+    for (let c = -40; c <= 40; c += 10) {
+      let sum = 0;
+      for (let m = 52; m < 84; m++) sum += top(midiHz(m + c / 100), 12)[0] ** 2;
+      if (sum > most) { most = sum; shift = c; }
+    }
+    const level = Float32Array.from({ length: HIGH - LOW }, (_, i) => top(midiHz(LOW + i + shift / 100), 32)[0]);
+    return { mags, bin, top, shift, level, heard: unit(level.map(Math.sqrt)) };
+  }
+  /* Noise removal, in two steps.
+     1. Subtract the room: its power at each frequency, learned while nobody plays.
+     2. Subtract what is spread out: a string is a narrow peak, while breath, knocks and hiss are broad.
+        The broad part is a moving average that ignores peaks. */
+  clean(mags) {
+    const n = mags.length, quick = n < this.size / 2, out = new Float32Array(n);
+    if (this.noise) for (let i = 0; i < n; i++) {
+      const k = quick ? this.noise[2 * i] / 2 : this.noise[i], p = mags[i] * mags[i];      // half the window holds half the noise power
+      out[i] = Math.sqrt(Math.max(p - 2.5 * k, 0.01 * p));
+    } else out.set(mags);
+    const half = quick ? 14 : 24, average = v => {
+      const a = new Float32Array(n); let sum = 0;
+      for (let i = -half; i < n; i++) { if (i + half < n) sum += v[i + half]; if (i - half - 1 >= 0) sum -= v[i - half - 1]; if (i >= 0) a[i] = sum / (Math.min(n - 1, i + half) - Math.max(0, i - half) + 1); }
+      return a;
+    };
+    const first = average(out), floor = average(out.map((v, i) => Math.min(v, first[i])));
+    for (let i = 0; i < n; i++) out[i] = Math.max(0, out[i] - 1.5 * floor[i]);
+    return out;
+  }
+  /* Call while nobody plays. */
+  learnNoise(x) {
+    const now = spectrum(x, this.window).map(v => v * v);
+    if (!this.noise) this.noise = now; else for (let i = 0; i < now.length; i++) this.noise[i] += 0.15 * (now[i] - this.noise[i]);
+  }
+
+/* How well every chord matches the sound right now. */
+  fits(x) { const { heard } = this.listen(x, true); return Object.fromEntries(this.chords.map(c => [c.name, dot(heard, c.template)])); }
+  /* A first guess, from half as much sound. */
+  quick(x, names) {
+    let best = null, fit = 0;
+    for (const [name, f] of Object.entries(this.fits(x))) { const v = f + (names.includes(name) ? 0.015 : 0); if (v > fit) { fit = v; best = name; } }
+    return fit > this.enough ? best : null;
+  }
+
+  /* x: the newest `size` samples. names: the chords worth naming first (this song's).
+     target: the chord being practised, if one was chosen. */
+  hear(x, names, target = null) {
+    const sound = this.listen(x), { heard } = sound;
+    const ranked = this.chords.map(c => ({ c, fit: dot(heard, c.template) + (names.includes(c.name) ? 0.015 : 0) })).sort((a, b) => b.fit - a.fit);
+    const top = ranked[0];
+    if (target) {
+      const aim = ranked.find(r => r.c.name === target), same = String(aim.c.frets) === String(top.c.frets);
+      if (top.fit < this.enough) return { name: null, fit: top.fit, problems: [], heard };
+      if (same) return { name: target, fit: aim.fit, heard, ...this.check(aim.c, sound) };
+      if (aim.fit < top.fit - 0.16) return { name: top.c.name, fit: top.fit, problems: [], missed: true, heard };
+      const { problems, tuning } = this.check(aim.c, sound);
+      return { name: target, fit: aim.fit, problems: problems.length ? problems : [{ string: -1, kind: 'wrong' }], tuning, heard };
+    }
+    if (top.fit < this.enough) return { name: null, fit: top.fit, problems: [], heard };
+    return { name: top.c.name, fit: top.fit, heard, ...this.check(top.c, sound) };
+  }
+
+  /* Is every string ringing, and nothing else? Only says so when the sound really shows it. */
+  check(chord, sound) {
+    const { level } = sound;
+    const at = m => m >= LOW && m < HIGH ? level[m - LOW] / this.pickup(m) : 0;
+    const strength = chord.sounding.map(at).sort((a, b) => a - b), usual = strength[strength.length >> 1];
+    const problems = [], tuning = [];
+    // How sharp or flat is this string? Only answered when no other string sounds near the same note.
+    const cents = n => {
+      const [size, i] = sound.top(midiHz(n + sound.shift / 100), 70), { mags, bin } = sound;
+      if (size / this.pickup(n) < usual * 0.2 || size < Math.max(mags[i - 1], mags[i + 1])) return null;
+      const a = Math.log(mags[i - 1] + 1e-9), b = Math.log(mags[i]), c = Math.log(mags[i + 1] + 1e-9);
+      const off = 1200 * Math.log2((i + (a - c) / (2 * (a - 2 * b + c))) * bin / midiHz(n));
+      return Math.abs(off - sound.shift) < 60 ? off : null;                 // further away is a different note
+    };
+    chord.notes.forEach((n, s) => {
+      if (n === null || midiHz(n) < 105) return;
+      // An overtone of a lower string can hide a silent one, so don't judge those.
+      if (chord.sounding.some(o => o < n && PARTIALS.includes(n - o))) return;
+      if (chord.sounding.filter(o => o === n).length > 1) return;
+      const off = chord.sounding.some(o => o !== n && PARTIALS.some(p => Math.abs(o + p - n) <= 1)) ? null : cents(n);
+      if (off !== null) tuning.push({ string: s, cents: off });
+      if (off !== null && Math.abs(off - sound.shift) > 33) problems.push({ string: s, kind: 'tune', sharp: off > 0 });
+      else if (at(n) < usual * 0.07) problems.push({ string: s, kind: 'quiet' });
+    });
+    for (let s = 0; s < this.open.length; s++) {
+      const o = this.open[s];
+      if (chord.frets[s] === 0 || chord.sounding.includes(o) || midiHz(o) < 105) continue;
+      if (chord.sounding.some(n => PARTIALS.includes(o - n)) || chord.sounding.some(n => Math.abs(n - o) === 1 && at(n) > at(o) * 2)) continue;
+      const own = chord.notes[s];
+      if (own !== null && at(own) > at(o) * 0.7) continue;            // its fretted note is clearly there
+      if (at(o) > usual * 0.45) problems.push({ string: s, kind: chord.frets[s] < 0 ? 'extra' : 'open' });
+    }
+    // A strong note that isn't in the chord at all, whichever string it comes from.
+    if (!problems.some(p => p.kind !== 'quiet')) {
+      const classes = new Set(chord.sounding.map(n => n % 12));
+      for (let m = this.open[0]; m <= this.open[this.open.length - 1] + 7; m++) {
+        if (midiHz(m) < 105 || classes.has(m % 12) || chord.sounding.some(n => PARTIALS.includes(m - n))) continue;
+        if (at(m) > usual * 0.6 && at(m) > at(m - 1) && at(m) > at(m + 1)) { problems.push({ string: -1, kind: 'wrong' }); break; }
+      }
+    }
+    // A string that rings open is also missing its fretted note: say it once.
+    return { tuning, problems: problems.filter(p => p.kind !== 'quiet' || !problems.some(q => q.string === p.string && q.kind === 'open')) };
+  }
+}
+/* Follows a song by probability. Every chord in the song is a place the player might be. Each moment of sound makes
+   the places whose chord matches more likely, and the player mostly stays, often moves on by one, and rarely jumps.
+   Because every place is always considered, it finds its way back after a mistake, a repeat or a skipped line. */
+class ChordFollower {
+  constructor(steps, sameShape) { this.steps = steps; this.same = sameShape; this.names = [...new Set(steps)]; this.go(-1); }
+  go(i) {
+    const n = this.steps.length;
+    this.at = i; this.p = new Float64Array(n);
+    if (i < 0) for (let k = 0; k < n; k++) this.p[k] = (k ? 0.3 / n : 0.7); else this.p[i] = 1;
+  }
+  /* fits: how well each chord matches the sound now. Returns true when the place on screen should move. */
+  hear(fits) {
+    const { steps, p } = this, n = steps.length, best = Math.max(...this.names.map(c => fits[c]));
+    if (best < 0.4) return false;                        // talking, or nothing like this song
+    const next = new Float64Array(n);
+    let sum = 0;
+    for (let k = 0; k < n; k++) {
+      const come = p[k] * 0.915 + (k ? p[k - 1] * 0.08 : 0) + (k > 1 ? p[k - 2] * 0.002 : 0) + 0.002 / n;
+      next[k] = come * Math.exp(7 * (fits[steps[k]] - best));
+      sum += next[k];
+    }
+    let top = 0;
+    for (let k = 0; k < n; k++) { next[k] /= sum; if (next[k] > next[top]) top = k; }
+    this.p = next;
+    const near = top === this.at + 1;
+    if (top === this.at || next[top] < (near ? 0.55 : 0.8)) return false;
+    this.at = top;
+    return true;
+  }
+}
+
+/* What calibration learns. Kept on the phone, one per guitar, and small: numbers only, no sound. */
+const Profile = {
+  empty: () => ({ v: 1, noise: 0, chords: {}, tone: null, enough: 0.6 }),
+  /* Adds one real strum. Recent strums count more, so it keeps up with new strings or a new room. */
+  add(profile, name, heard) {
+    const c = profile.chords[name] ??= { n: 0, mean: Array(heard.length).fill(0) }, k = Math.min(c.n, 11);
+    c.mean = [...unit(Float32Array.from(c.mean, (v, i) => (v * k + heard[i]) / (k + 1)))].map(v => +v.toFixed(4)); c.n++;
+  },
+  /* This phone's tone: how real strums differ from theory at each pitch, smoothed. It improves chords never recorded. */
+  finish(profile, open, shapes) {
+    profile.tone = null;
+    const plain = new ChordListener(48000, open, shapes), n = HIGH - LOW, top = new Float64Array(n), low = new Float64Array(n);
+    for (const [name, c] of Object.entries(profile.chords)) {
+      const t = plain.chords.find(x => x.name === name)?.template;
+      if (t) for (let i = 0; i < n; i++) if (t[i] > 0.05) { top[i] += c.mean[i]; low[i] += t[i]; }
+    }
+    const raw = Array.from(top, (v, i) => low[i] ? Math.log((v + 0.02) / (low[i] + 0.02)) : null);
+    profile.tone = raw.map((_, i) => {
+      let a = 0, w = 0;
+      for (let k = Math.max(0, i - 6); k <= Math.min(n - 1, i + 6); k++) if (raw[k] !== null) { const g = Math.exp(-((k - i) ** 2) / 8); a += g * raw[k]; w += g; }
+      return +Math.min(2.5, Math.max(0.4, w ? Math.exp(a / w) : 1)).toFixed(3);
+    });
+    return profile;
+  },
+};
+function unit(v) { let s = 0; for (const x of v) s += x * x; s = Math.sqrt(s) || 1; return v.map(x => x / s); }
+function dot(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; }
+/* Strength of each frequency (a standard fast Fourier transform). */
+function spectrum(x, window) {
+  const n = window.length, re = new Float32Array(n), im = new Float32Array(n), out = new Float32Array(n / 2);
+  for (let i = 0, j = 0; i < n; i++) {
+    re[j] = x[i] * window[i];
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const half = len / 2, step = -2 * Math.PI / len;
+    for (let k = 0; k < half; k++) {
+      const c = Math.cos(step * k), s = Math.sin(step * k);
+      for (let i = k; i < n; i += len) {
+        const j = i + half, a = re[j] * c - im[j] * s, b = re[j] * s + im[j] * c;
+        re[j] = re[i] - a; im[j] = im[i] - b; re[i] += a; im[i] += b;
+      }
+    }
+  }
+  for (let i = 0; i < n / 2; i++) out[i] = Math.hypot(re[i], im[i]);
+  return out;
+}
+{ /* the tuner's engine has helpers of its own, so it stays in its own block */
+/* ---------- Pitch engine ----------
+   Works the way a player does: wait for the pluck to settle, then read the ringing note.
+   1. A coarse pass (autocorrelation) finds which note it is.
+   2. A fine pass measures how fast the note's own harmonics turn, which ignores
+      other strings humming along and most room noise.
+   3. The reading is steady when the string is steady, and moves quickly when the peg does. */
+const MIN_HZ = 62, MAX_HZ = 600;
+const GATE = 0.0015;                           // quietest sound that counts as a note (RMS)
+const SETTLE = 130;                            // ms ignored after each pluck, while the string is still sharp
+
+class PitchEngine {
+  constructor(rate, strings = []) { this.strings = strings; this.rate = rate; this.size = Math.ceil(rate * 0.16); this.half = new Float32Array(Math.ceil(rate * 0.04)); this.nsdf = new Float32Array(Math.ceil(rate / MIN_HZ) + 4); this.floor = 0.001; this.gate = GATE; this.reset(); }
+  reset() { this.value = null; this.recent = []; this.levels = []; this.pluck = -1e9; this.last = 0; this.apart = 0; this.open = false; this.fresh = true; }
+
+  /* x: the newest `size` samples. Returns steady Hz, or 0 when there is nothing new to show.
+     target: the chosen string's pitch, if the player chose one. */
+  feed(x, now, target = 0) {
+    const { rate } = this, dt = Math.min(0.1, Math.max(0.001, (now - this.last) / 1000));
+    this.last = now;
+    const level = rms(x, x.length - Math.round(rate * 0.03)), body = rms(x, x.length - Math.round(rate * 0.06));
+    this.floor = Math.min(body, this.floor * (1 + 0.25 * dt));
+    // A jump in loudness is a new pluck: hold the display until it settles.
+    this.levels.push([now, level]);
+    while (this.levels.length > 2 && now - this.levels[0][0] > 60) this.levels.shift();
+    const before = Math.min(...this.levels.map(l => l[1]));
+    if (level > this.gate && level > before * 2.2) { this.pluck = now; this.recent = []; this.apart = 0; this.fresh = true; }
+    this.open = body > Math.max(this.gate * (this.open ? 0.5 : 1), this.floor * 2);
+    if (!this.open || now - this.pluck < SETTLE) return 0;
+
+    const total = body * body, len = Math.round(rate * 0.12), start = x.length - len;
+    const power = f => { const [re, im] = slice(x, start, len, f / rate); return 2 * (re * re + im * im) / (len * len); };
+    const heard = this.coarse(x.subarray(x.length - Math.round(rate * 0.06)),
+      this.fresh && now - this.pluck > 300 && now - this.pluck < 3000 ? 0.6 : 0.8);   // accept a messier sound if a pluck hasn't been read yet
+    let hz;
+    if (this.fresh) {                           // just plucked: decide which note this is
+      if (!heard) return 0;
+      hz = this.identify(heard, power, target, this.strings);
+      if (!hz) return 0;
+    } else {                                    // still ringing: stay with that note
+      hz = 440 * 2 ** (this.value / 1200);
+      const share = (power(hz) + power(2 * hz) + power(3 * hz)) / total;
+      const moved = heard && share < 0.35 && ![1, 2, 3, 4, 1 / 2, 1 / 3, 1 / 4].some(k => Math.abs(1200 * Math.log2(heard / hz / k)) < 80);
+      this.apart = moved ? this.apart || now : 0;
+      if (moved && now - this.apart > 200) { this.fresh = true; this.recent = []; this.apart = 0; }
+      if (moved || share < 0.12) return 0;
+    }
+    const exact = this.fine(x, hz);
+    if (!exact || exact < MIN_HZ || exact > MAX_HZ) return 0;
+    const cents = 1200 * Math.log2(exact / 440);
+    if (this.recent.length && Math.abs(cents - this.recent[this.recent.length - 1][1]) > 60) this.recent = [];
+    this.recent.push([now, cents]);
+    // Normally the last 100 ms; a slow phone needs longer to collect four readings.
+    while (now - this.recent[0][0] > 400 || (this.recent.length > 4 && now - this.recent[0][0] > 100)) this.recent.shift();
+    if (this.recent.length < 4) return 0;
+    const mid = this.recent.map(r => r[1]).sort((a, b) => a - b)[this.recent.length >> 1];
+    this.fresh = false;
+    if (this.value === null || Math.abs(mid - this.value) > 60) this.value = mid;
+    else {
+      const gap = Math.abs(mid - this.value), pull = Math.min(1, Math.max(0, (gap - 3) / 7));
+      this.value += (1 - Math.exp(-dt / (0.35 - 0.3 * pull))) * (mid - this.value);
+    }
+    return 440 * 2 ** (this.value / 1200);
+  }
+
+  /* Other strings hum along, which can disguise a note as one an octave or more away. */
+  identify(hz, power, target, strings) {
+    const isString = f => strings.some(s => Math.abs(1200 * Math.log2(f / s)) < 150);
+    const sum = list => list.reduce((t, f) => t + power(f), 0), steps = n => Array.from({ length: n }, (_, i) => i + 1);
+    // How much of the sound belongs to this note alone, and not to the note m times higher?
+    const own = m => { const a = sum(steps(2 * m).filter(h => h % m).map(h => h * hz)); return a / (a + sum([m * hz, 2 * m * hz]) || 1); };
+    // Humming strings can make a note look three or four times lower than it is. Undo that first,
+    // whichever string was chosen: never say "tighten" because of the wrong note, that is how strings snap.
+    for (const m of [3, 4]) if (hz * m < MAX_HZ && own(m) < 0.25) { hz *= m; break; }
+    if (hz * 2 < MAX_HZ && (isString(hz * 2) || !isString(hz)) && own(2) < 0.12) hz *= 2;
+    if (strings.length && hz < 0.7 * Math.min(...strings)) return 0;
+    const away = target ? Math.abs(1200 * Math.log2(hz / target)) : 9999;
+    if (away < 600) return hz;                              // the chosen string, perhaps very slack
+    if (!isString(hz) && isString(hz / 2)) return hz / 2;   // 220 Hz is the low A's overtone, not a string
+    if (target && Math.abs(1200 * Math.log2(hz / target)) > 150) {
+      // Is the chosen string sounding underneath? Look for its own harmonics.
+      const { nsdf } = this, rate = this.rate / 2, from = Math.round(rate / (target * 1.12)), to = Math.min(Math.round(rate / (target * 0.89)), Math.ceil(rate / MIN_HZ));
+      let lag = from;
+      for (let k = from; k <= to; k++) if (nsdf[k] > nsdf[lag]) lag = k;
+      if (lag > from && lag < to && nsdf[lag] > 0.35) {
+        const t = rate / lag;
+        const own = sum(steps(5).map(h => h * t).filter(f => { const r = f / hz, near = Math.max(1, Math.round(r)); return Math.abs(1200 * Math.log2(r / near)) > 60; }));
+        if (own > 0.3 * (own + sum([hz, 2 * hz, 3 * hz]))) return t;
+      }
+    }
+    return hz;
+  }
+
+  /* Runs at half the sample rate: four times less work, and the fine pass restores the precision. */
+  coarse(full, clarity) {
+    const { nsdf, half } = this, rate = this.rate / 2, n = full.length >> 1, x = half;
+    for (let i = 0; i < n; i++) x[i] = (full[2 * i] + full[2 * i + 1]) / 2;
+    const maxLag = Math.min(n >> 1, Math.ceil(rate / MIN_HZ) + 2);
+    let energy = 0;
+    for (let i = 0; i < n; i++) energy += 2 * x[i] * x[i];
+    for (let lag = 0; lag <= maxLag; lag++) {
+      if (lag) energy -= x[lag - 1] ** 2 + x[n - lag] ** 2;
+      let sum = 0;
+      for (let i = 0, end = n - lag; i < end; i++) sum += x[i] * x[i + lag];
+      nsdf[lag] = energy > 0 ? 2 * sum / energy : 0;
+    }
+    let lag = 1, best = 0;
+    while (lag < maxLag && nsdf[lag] > 0) lag++;
+    const peaks = [];
+    for (; lag < maxLag; lag++) {
+      const v = nsdf[lag];
+      if (v > 0.5 && v > nsdf[lag - 1] && v >= nsdf[lag + 1]) { peaks.push(lag); if (v > best) best = v; }
+    }
+    if (best < clarity) return 0;
+    const p = peaks.find(k => nsdf[k] >= best * 0.92);
+    const a = nsdf[p - 1], b = nsdf[p], c = nsdf[p + 1], d = a - 2 * b + c;
+    const hz = rate / (p + (d ? (a - c) / (2 * d) : 0));
+    return hz >= MIN_HZ && hz <= MAX_HZ ? hz : 0;
+  }
+
+  /* Compare the phase of each harmonic in two overlapping slices 40 ms apart. */
+  fine(x, hz) {
+    const { rate } = this, gap = Math.round(rate * 0.04), len = Math.round(rate * 0.12), start = x.length - gap - len;
+    for (let pass = 0; pass < 2; pass++) {
+      let top = 0, bottom = 0;
+      for (let h = 1; h <= 3; h++) {
+        const f = hz * h, a = slice(x, start, len, f / rate), b = slice(x, start + gap, len, f / rate);
+        const expected = 2 * Math.PI * f * gap / rate;
+        let turn = Math.atan2(b[1], b[0]) - Math.atan2(a[1], a[0]) - expected;
+        turn -= 2 * Math.PI * Math.round(turn / (2 * Math.PI));
+        const off = turn * rate / (2 * Math.PI * gap) / h, weight = (b[0] ** 2 + b[1] ** 2) * h;
+        if (Math.abs(1200 * Math.log2(Math.max(0.5, 1 + off / hz))) < 70) { top += off * weight; bottom += weight; }
+      }
+      if (!bottom) return 0;
+      hz += top / bottom;
+    }
+    return hz;
+  }
+}
+function rms(x, from) { let s = 0; for (let i = from; i < x.length; i++) s += x[i] * x[i]; return Math.sqrt(s / (x.length - from)); }
+/* One frequency's strength and phase, with a smooth (Hann) window. */
+function slice(x, start, len, turnsPerSample) {
+  const w = -2 * Math.PI * turnsPerSample, c = Math.cos(w), s = Math.sin(w), v = 2 * Math.PI / len, vc = Math.cos(v), vs = Math.sin(v);
+  let re = 0, im = 0, a = 1, b = 0, p = 1, q = 0;
+  for (let i = 0; i < len; i++) {
+    const g = x[start + i] * (1 - p);
+    re += g * a; im += g * b;
+    let t = a * c - b * s; b = a * s + b * c; a = t;
+    t = p * vc - q * vs; q = p * vs + q * vc; p = t;
+  }
+  return [re, im];
+}
+globalThis.PitchEngine = PitchEngine;
+}
+
+/* ---------- Screen ---------- */
+function screen(title, more, picture, buttons = []) {
+  $('title').textContent = title; $('more').textContent = more;
+  $('picture').replaceChildren(...(picture ? [picture] : [])); $('picture').hidden = !picture;
+  $('buttons').replaceChildren(...buttons.map(([text, act, main]) => { const b = el('button', text); if (main) b.className = 'main'; b.onclick = act; return b; }));
+}
+const dots = (n, of) => { $('dots').textContent = '●'.repeat(n) + '○'.repeat(of - n); };
+
+/* ---------- The steps ---------- */
+const COMMON = ['G', 'C', 'D', 'Em', 'Am'], MORE = ['E', 'A', 'Dm', 'F', 'A7', 'E7', 'D7', 'G7', 'B7', 'Bm'], EACH = 3;
+let mic = null, starting = false, steps = [], step = 0, clips = [], strums = [], noise = 0, listener = null, tuner = null, profile = null, asked = false;
+
+function home() {
+  stop(); $('result').hidden = true; $('dots').textContent = ''; $('progress').firstChild.style.width = 0;
+  const pick = el('select', ''); pick.setAttribute('aria-label', 'Your guitar');
+  for (const g of GUITARS) pick.append(new Option(g.label, g.id, false, g === guitar));
+  pick.onchange = () => { useGuitar(GUITARS.find(g => g.id === pick.value)); remember('instrument', guitar.id); home(); };
+  profile = loadProfile();
+  const known = Object.entries(profile?.chords || {});
+  screen('Teach it your guitar', known.length ? `It has learned ${known.length} chord${known.length === 1 ? '' : 's'} from ${known.reduce((n, [, c]) => n + c.n, 0)} strums. More strums make it better.` : 'A minute or two of playing. It learns your guitar, your phone and your room. Tune first, and find a quiet moment.', pick,
+    [['Start', () => begin(COMMON, true), true], ...(known.length ? [['Teach more chords', () => begin(MORE, false)], ['Forget everything', forget]] : [])]);
+}
+function forget() {
+  screen('Forget everything?', `This deletes what it learned about your ${guitar.label}, and the last recording.`, null, [['Forget', async () => { try { localStorage.removeItem('sound-' + guitar.id); } catch {} await store('readwrite', s => s.delete(guitar.id)).catch(() => {}); home(); }, true], ['Keep it', home]]);
+}
+async function begin(chords, strings) {
+  if (mic || starting) return;
+  starting = true; $('error').textContent = '';
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  let stream = null;
+  try {
+    ctx.resume();
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    await ctx.resume();
+    const source = ctx.createMediaStreamSource(stream), analyser = ctx.createAnalyser();
+    analyser.fftSize = 32768; source.connect(analyser);
+    mic = { ctx, stream, source, analyser, data: new Float32Array(32768), floor: 0.001 };
+    stream.getAudioTracks()[0].onended = home;
+    navigator.wakeLock?.request('screen').then(w => { if (mic) mic.lock = w; else w.release(); }).catch(() => {});
+    clips = []; strums = []; step = 0; asked = false;
+    listener = new ChordListener(ctx.sampleRate, guitar.open, shapes);                   // theory only, for a fair before and after
+    tuner = new PitchEngine(ctx.sampleRate, guitar.open.map(midiHz));
+    steps = [{ kind: 'quiet' }, ...(strings ? guitar.open.map((m, i) => ({ kind: 'string', i, hz: midiHz(m) })) : []), ...chords.map(name => ({ kind: 'chord', name, got: 0 }))];
+    $('level').hidden = false;
+    show(); mic.timer = setInterval(tick, 50);
+  } catch (e) {
+    stream?.getTracks().forEach(t => t.stop()); ctx.close(); mic = null;
+    $('error').textContent = e.name === 'NotAllowedError' ? 'The microphone is blocked. Allow it in your browser’s site settings.' : e.name === 'NotFoundError' ? 'No microphone was found on this device.' : 'The microphone couldn’t start. Another app may be using it.';
+  } finally { starting = false; }
+}
+function stop() {
+  if (!mic) return;
+  clearInterval(mic.timer); mic.stream.getTracks().forEach(t => { t.onended = null; t.stop(); }); mic.lock?.release().catch(() => {}); mic.ctx.close(); mic = null;
+  $('level').hidden = true;
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && mic) home(); });
+
+function show() {
+  const s = steps[step], n = guitar.open.length;
+  $('progress').firstChild.style.width = 100 * step / steps.length + '%';
+  if (!s) return finish();
+  mic.hit = 0; asked = false; mic.ready = performance.now() + 250;
+  const skip = ['Skip', () => { step++; show(); }], end = ['Stop', home];
+  if (s.kind === 'quiet') { mic.quiet = 0; mic.levels = []; dots(0, 0); screen('Stay quiet', 'Listening to your room for 3 seconds', null, [end]); }
+  else if (s.kind === 'string') { tuner.reset(); s.read = []; dots(0, 0); screen(`Pluck string ${n - s.i}`, s.i === 0 && guitar.id !== 'toy-uke' ? 'The thickest one. Let it ring' : s.i === n - 1 ? 'String 1, the thinnest. Let it ring' : 'Counting from the thinnest. Let it ring', el('b', NOTES[guitar.open[s.i] % 12]), [skip, end]); }
+  else { dots(s.got, EACH); screen(`Strum ${s.name}`, s.got ? 'And again. Let it ring' : 'Once, clearly, and let it ring', diagram(s.name), [skip, end]); }
+}
+const keep = (label, x) => { const pcm = new Int16Array(x.length); for (let i = 0; i < x.length; i++) pcm[i] = Math.max(-1, Math.min(1, x[i])) * 32767; clips.push({ label, pcm }); };
+function tick() {
+  const m = mic, s = steps[step], x = m.data, n = x.length, rate = m.ctx.sampleRate, tenth = Math.round(rate / 10), now = performance.now();
+  if (!s) return;
+  m.analyser.getFloatTimeDomainData(x);
+  const power = (a, b) => { let t = 0; for (let i = a; i < b; i++) t += x[i] * x[i]; return Math.sqrt(t / (b - a)); }, level = power(n - tenth, n);
+  $('level').style.setProperty('--level', Math.min(1, Math.max(0, 1 + Math.log10(level + 1e-6) / 3)).toFixed(2));
+  if (asked || now < m.ready) return;
+  if (s.kind === 'quiet') {
+    m.quiet ||= now; m.levels.push(level);
+    if (now - m.quiet > 600 && m.levels.length % 6 === 0) listener.learnNoise(x.subarray(n - listener.size));
+    if (now - m.quiet < 3000) return;
+    noise = m.levels.sort((a, b) => a - b)[m.levels.length >> 1];
+    keep('room', x); step++;
+    if (noise > 0.012) { asked = true; screen('It’s quite noisy here', 'You’ll get better results somewhere quieter.', null, [['Try again', () => { step = 0; listener.noise = null; show(); }, true], ['Carry on', show]]); } else show();
+    return;
+  }
+  const loud = level > Math.max(0.002, noise * 2.5);
+  if (!m.hit) { if (loud && level > power(n - 2 * tenth, n - tenth) * 1.7) m.hit = now; else return; }
+  const since = now - m.hit;
+  if (s.kind === 'string') {
+    const hz = tuner.feed(x.subarray(n - tuner.size), now, s.hz);
+    if (hz) s.read.push(1200 * Math.log2(hz / s.hz));
+    if (since < 1000) return;
+    if (s.read.length < 5) { m.hit = 0; $('more').textContent = 'Didn’t catch that. Pluck it a bit harder'; s.read = []; tuner.reset(); return; }
+    const off = s.read.sort((a, b) => a - b)[s.read.length >> 1];
+    if (Math.abs(off) > 150) { m.hit = 0; s.read = []; tuner.reset(); $('more').textContent = 'That sounds like a different string. Try again'; return; }
+    keep('string ' + (guitar.open.length - s.i), x.subarray(n - Math.round(rate * 0.65))); s.level = level; step++;
+    if (Math.abs(off) > 15) { asked = true; screen('That string is out of tune', `It’s ${Math.round(Math.abs(off))} cents ${off < 0 ? 'flat' : 'sharp'}. Tune it first, so it learns the right sound.`, null, [['Go to the tuner', () => { location.href = './#string-' + (s.i + 1); }, true], ['Carry on', show]]); } else show();
+    return;
+  }
+  if (since < listener.size / rate * 1000 + 70) return;
+  const h = listener.hear(x.subarray(n - listener.size), [s.name], s.name), clip = x.slice(n - Math.round(rate * 0.65));
+  const accept = () => { strums.push({ name: s.name, heard: h.heard }); keep(s.name, clip); s.got++; if (s.got >= EACH) step++; show(); };
+  m.hit = 0; m.ready = now + 500;
+  if (h.name === s.name || h.fit === undefined) return accept();
+  asked = true;
+  screen(h.name ? `That sounded like ${h.name}` : 'That wasn’t clear', `Did you play ${s.name}?`, diagram(s.name), [[`Yes, it was ${s.name}`, accept, true], ['Try again', show]]);
+}
+
+/* ---------- Learning, and an honest score ---------- */
+function finish() {
+  const rate = mic.ctx.sampleRate; stop();
+  $('progress').firstChild.style.width = '100%'; $('dots').textContent = '';
+  if (!strums.length) return screen('Nothing learned yet', 'Strum a few chords and it can start learning.', null, [['Start again', home, true]]);
+  const best = (l, v) => l.chords.map(c => [c.name, dot(v, c.template)]).sort((a, b) => b[1] - a[1])[0][0], same = (a, b) => String(shapes[a]) === String(shapes[b]);
+  const build = list => { const p = JSON.parse(JSON.stringify(loadProfile() || Profile.empty())); for (const s of list) Profile.add(p, s.name, s.heard); return Profile.finish(p, guitar.open, shapes); };
+  const before = strums.filter(s => same(best(listener, s.heard), s.name)).length;
+  // Each strum is judged by a version that has not heard it, so it can't score well just by remembering.
+  const after = strums.filter(s => same(best(new ChordListener(rate, guitar.open, shapes, build(strums.filter(o => o !== s))), s.heard), s.name)).length;
+  const learned = build(strums), fits = strums.map(s => { const l = new ChordListener(rate, guitar.open, shapes, learned); return dot(s.heard, l.chords.find(c => c.name === s.name).template); }).sort((a, b) => a - b);
+  learned.enough = +Math.min(0.6, Math.max(0.45, fits[Math.floor(fits.length * 0.1)] - 0.12)).toFixed(3);      // how sure it must be, based on your own strums
+  learned.gate = +Math.min(0.004, Math.max(0.0008, noise * 2.5)).toFixed(5); learned.noise = noise;
+  saveProfile(learned);
+  let total = 0; for (const c of clips) total += c.pcm.length;
+  store('readwrite', s => s.put({ rate, guitar: guitar.id, clips }, guitar.id)).catch(() => {});
+  const list = el('ul', ''), li = t => list.append(el('li', t));
+  li(`Your chords recognised: ${before} of ${strums.length} before, ${after} of ${strums.length} now`);
+  li(noise < 0.003 ? 'Your room is quiet' : 'It learned your room’s background noise and will ignore it');
+  li('It keeps learning when you practise a chord in Songs');
+  $('result').replaceChildren(list); $('result').hidden = false;
+  screen(after > before ? 'It knows your guitar better' : after === before ? 'It has learned your guitar' : 'Learned, but not better yet', after >= before ? 'The tuner, chord check and follow along use this now.' : 'Try once more somewhere quieter, letting each strum ring.', null, [['Try a song', () => { location.href = 'songs.html'; }, true], ['Save the recording', () => save({ rate, guitar: guitar.id, clips })], ['Done', home]]);
+}
+
+/* ---------- The recording: kept on this phone, and shared only by the player ---------- */
+const store = (type, work) => new Promise((ok, fail) => {
+  const open = indexedDB.open('calibration', 1);
+  open.onupgradeneeded = () => open.result.createObjectStore('recordings');
+  open.onerror = () => fail(open.error);
+  open.onsuccess = () => { const t = open.result.transaction('recordings', type), r = work(t.objectStore('recordings')); t.oncomplete = () => { open.result.close(); ok(r.result); }; t.onerror = t.onabort = () => { open.result.close(); fail(t.error); }; };
+});
+/* An ordinary WAV sound file, with the list of what was played tucked inside it. */
+function save({ rate, guitar: id, clips }) {
+  let at = 0; const marks = clips.map(c => { const m = { label: c.label, start: at, length: c.pcm.length }; at += c.pcm.length; return m; });
+  let note = JSON.stringify({ guitar: id, rate, marks }); if (note.length % 2) note += ' ';
+  const text = new TextEncoder().encode(note), head = new DataView(new ArrayBuffer(44)), put = (o, s) => [...s].forEach((c, i) => head.setUint8(o + i, c.charCodeAt(0)));
+  const tail = new DataView(new ArrayBuffer(8)); [...'note'].forEach((c, i) => tail.setUint8(i, c.charCodeAt(0))); tail.setUint32(4, text.length, true);
+  put(0, 'RIFF'); head.setUint32(4, 36 + at * 2 + 8 + text.length, true); put(8, 'WAVEfmt '); head.setUint32(16, 16, true); head.setUint16(20, 1, true); head.setUint16(22, 1, true);
+  head.setUint32(24, rate, true); head.setUint32(28, rate * 2, true); head.setUint16(32, 2, true); head.setUint16(34, 16, true); put(36, 'data'); head.setUint32(40, at * 2, true);
+  const a = el('a', ''); a.href = URL.createObjectURL(new Blob([head, ...clips.map(c => c.pcm), tail, text], { type: 'audio/wav' })); a.download = `calibration-${id}.wav`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+home();
+navigator.serviceWorker?.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

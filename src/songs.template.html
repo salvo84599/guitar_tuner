@@ -80,6 +80,7 @@ li i { font-style: normal; font-size: 14px; font-weight: 600; }
 #listen > div { display: flex; gap: 10px; align-items: center; justify-content: center; max-width: 640px; min-height: 72px; margin: 0 auto; padding: 10px 16px; }
 #listen button { min-height: 50px; padding: 0 20px; border-radius: 99px; background: var(--ink); color: #fff; font-weight: 600; }
 #listen #stop { background: linear-gradient(90deg, #b9dfc8 calc(var(--level, 0) * 100%), var(--quiet) 0); color: var(--ink); }
+#listen #wasRight { min-height: 44px; padding: 0 14px; font-size: 14px; background: var(--quiet); color: var(--ink); }
 #listen #followBtn { background: var(--quiet); color: var(--ink); }
 #verdict { flex: 1; line-height: 1.25; }
 #verdict:empty { display: none; }
@@ -109,10 +110,10 @@ li i { font-style: normal; font-size: 14px; font-weight: 600; }
   <div id="song" hidden>
     <div id="bar"><button id="back">← Songs</button><button id="hide" hidden></button><div id="strip" aria-hidden="true" hidden></div></div>
     <div id="sheet" role="document"></div>
-    <div id="listen"><a id="tune" hidden></a><div><div id="verdict" role="status"></div><button id="check">Check my chords</button><button id="followBtn">Follow along</button><button id="stop" hidden>Stop</button></div></div>
+    <div id="listen"><a id="tune" hidden></a><div><div id="verdict" role="status"></div><button id="check">Check my chords</button><button id="followBtn">Follow along</button><button id="wasRight" hidden>I played it right</button><button id="stop" hidden>Stop</button></div></div>
   </div>
 </main>
-<nav><a href="./">Tuner</a><a href="songs.html" aria-current="page">Songs</a></nav>
+<nav><a href="./">Tuner</a><a href="songs.html" aria-current="page">Songs</a><a href="calibrate.html">Calibrate</a></nav>
 <script type="module">
 // Only titles, artists and chord names are here. The words stay in the PDF on the reader's own phone.
 const SONGS = DATA;
@@ -185,46 +186,7 @@ function draw() {
 }
 $('find').oninput = draw;
 
-/* ---------- Guitars and chord diagrams ---------- */
-// Every chord: [fret on each string, low to high (-1 = not played), fingers as [first string, last string, fret, finger]]
-const BOOK = CHORDBOOK;
-const GUITARS = GUITARLIST;
-const NOTES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
-const remember = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch {} return null; };
-let guitar = GUITARS.find(g => g.id === remember('instrument')) || GUITARS[0], shapes = {};
-function useGuitar(g) {
-  guitar = g;
-  // Guitars with fewer strings use the thinnest strings of the same shape.
-  shapes = Object.fromEntries(Object.entries(BOOK).map(([k, v]) => [k, v[0].slice(6 - g.open.length)]));
-}
-useGuitar(guitar);
-const sameShape = (a, b) => !!a && !!b && String(shapes[a]) === String(shapes[b]);
-function shift(name, steps) {
-  const [, root, kind] = name.match(/^([A-G][b#]?)(.*)$/);
-  return NOTES[(NOTES.indexOf(root) + steps + 120) % 12] + kind;
-}
-const COLOURS = ['#1f6fd8', '#1f6fd8', '#17834a', '#cf6a00', '#b52d86'];
-function diagram(name) {
-  const frets = shapes[name], n = frets.length, skip = 6 - n, gap = n > 4 ? 10 : 13, left = 36 - (n - 1) * gap / 2, x = s => left + s * gap;
-  const high = Math.max(...frets), base = high > 4 ? Math.min(...frets.filter(f => f > 0)) : 1, top = 34, step = 12.5, y = f => top + (f - base + .5) * step;
-  let d = '';
-  for (let f = 1; f <= 4; f++) d += `<path d="M${x(0)} ${top + f * step}H${x(n - 1)}" stroke="#c9cfd6" stroke-width=".8"/>`;
-  frets.forEach((f, s) => {
-    d += `<path d="M${x(s)} ${top}V${top + 4 * step}" stroke="${f < 0 ? '#c9cfd6' : '#5d6875'}" stroke-width="${1.7 - (s + skip) * .2}"/>`;
-    if (f < 0) d += `<path d="M${x(s) - 2.2} ${top - 9.2}l4.4 4.4m0-4.4l-4.4 4.4" stroke="#c62f2f" stroke-width="1.2"/>`;
-    if (f === 0) d += `<circle cx="${x(s)}" cy="${top - 7}" r="2.4" fill="none" stroke="#1d2530"/>`;
-  });
-  d += base === 1 ? `<path d="M${x(0) - 1} ${top}H${x(n - 1) + 1}" stroke="#1d2530" stroke-width="2.4"/>` : `<text x="36" y="${top + 4 * step + 11}" font-size="8.5" fill="#c62f2f">starts at fret ${base}</text>`;
-  for (let [a, b, f, finger] of BOOK[name][1]) {
-    a = Math.max(0, a - skip); b -= skip;
-    if (b < 0) continue;
-    d += `<rect x="${x(a) - 4.7}" y="${y(f) - 4.7}" width="${x(b) - x(a) + 9.4}" height="9.4" rx="4.7" fill="${COLOURS[finger]}"/><text x="${(x(a) + x(b)) / 2}" y="${y(f) + 2.6}" font-size="7.4" fill="#fff">${finger}</text>`;
-  }
-  const t = document.createElement('template');
-  t.innerHTML = `<svg viewBox="0 0 72 98" data-chord="${name}" role="img" aria-label="${name} chord" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700"><text x="36" y="16" font-size="16" fill="#0b4aa2">${name}</text>${d}</svg>`;
-  return t.content.firstChild;
-}
-
+SHARED
 /* ---------- Reading a song's words out of the PDF ---------- */
 const pen = document.createElement('canvas').getContext('2d');
 /* Which letter is under this point? The PDF only says where a line starts and how wide it is. */
@@ -388,12 +350,14 @@ $('hide').onclick = () => { hideChords = !hideChords; remember('hideChords', hid
 
 CHORDENGINE
 /* ---------- Microphone ---------- */
+let profile = null, lastHeard = null;
 let mic = null, starting = false, listener = null, doing = '', target = null;   // doing: 'check' or 'follow'. target: the chord being practised
 const say = (title, more = '', state = '') => {
   if ($('verdict').dataset.t === title + more + state) return;
   $('verdict').dataset.t = title + more + state;
   $('verdict').replaceChildren(...(title ? [el('b', title), el('small', more)] : []));
   $('listen').className = state;
+  $('wasRight').hidden = !(mic && target && lastHeard && (state === 'almost' || title.startsWith('Not')));
 };
 const diagrams = () => document.querySelectorAll('#chords svg, #strip svg');
 function mark(name, state) {
@@ -404,7 +368,7 @@ function mark(name, state) {
 }
 const showAim = name => { for (const c of diagrams()) c.classList.toggle('aim', c.dataset.chord === name); };
 function resetListener() {
-  listener = new ChordListener(mic.ctx.sampleRate, guitar.open, shapes);
+  listener = new ChordListener(mic.ctx.sampleRate, guitar.open, shapes, profile = loadProfile());
   mic.strum = mic.waiting = 0; mic.seen = []; mic.guess = []; tunings = {}; $('tune').hidden = true;
   mark(null); showAim(target);
   if (doing === 'follow') startFollowing(); else invite();
@@ -466,6 +430,8 @@ function tick() {
   $('listen').style.setProperty('--level', Math.min(1, Math.max(0, 1 + Math.log10(level + 1e-6) / 3)).toFixed(2));
   m.floor = Math.min(level, 0.003, (m.floor ?? 0.001) * 1.002);          // capped, or steady playing would slowly count as noise
   const loud = level > Math.max(0.002, m.floor * 2);
+  // Between strums, keep learning what this room sounds like.
+  if (loud) m.quiet = now; else if (now - (m.quiet || 0) > 700 && now - (m.learnt || 0) > 400) { m.learnt = now; listener.learnNoise(x); }
   if (doing === 'follow') { if (loud && follower?.hear(listener.fits(x))) showStep(); return; }
   // A jump in loudness is a new strum.
   if (level > 0.003 && level > rms(n - 2 * tenth, n - tenth) * 1.7) { if (now - m.strum > 150) { m.strum = now; m.waiting ||= now; m.seen = []; m.guess = []; m.done = false; } }
@@ -484,6 +450,7 @@ function tick() {
   m.waiting = 0;
   const h = listener.hear(x, current.set, target);
   m.seen.push(h);
+  lastHeard = h.heard;
   const votes = m.seen.filter(v => v.name === h.name), sure = h.name && !h.missed && !h.problems.length && m.guess.includes(h.name);
   if (votes.length < 2 && !sure) return;
   m.done = votes.length >= 2 || sure;
@@ -494,9 +461,22 @@ function tick() {
   // Only complain about something heard every time.
   const problems = h.problems.filter(p => votes.every(v => v.problems.some(q => q.string === p.string && q.kind === p.kind)));
   const state = problems.length ? 'almost' : 'right', name = target || h.name;
+  if (target && state === 'right') teach();              // a clear, correct strum: learn from it
   mark(name, state);
   say(problems.length ? `${name}: almost` : `${name} ✓`, problems.length ? advice(problems[0]) : 'Sounds right', state);
 }
+/* Remembers how this chord sounds on this guitar, so it is recognised better next time. */
+function teach() {
+  if (!target || !lastHeard) return;
+  const p = profile || Profile.empty();
+  Profile.add(p, target, lastHeard); saveProfile(p); profile = p; lastHeard = null;
+}
+$('wasRight').onclick = () => {
+  if (!target) return;
+  teach();
+  listener = new ChordListener(mic.ctx.sampleRate, guitar.open, shapes, profile);
+  mark(target, 'right'); say(`${target} ✓`, 'Thanks, I’ll remember that sound', 'right');
+};
 /* Strings are counted the usual way: 1 is the thinnest. */
 const stringName = s => { const n = guitar.open.length, k = n - s; return `String ${k}${k === 1 ? ' (thinnest)' : k === n && guitar.id !== 'toy-uke' ? ' (thickest)' : ''}`; };
 function advice(p) {
