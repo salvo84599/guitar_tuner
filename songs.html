@@ -37,6 +37,11 @@ li i { font-style: normal; font-size: 14px; font-weight: 600; }
 #bar { position: sticky; top: 0; display: flex; align-items: center; gap: 8px; min-height: 52px; background: #fff; z-index: 1; }
 #bar button { min-height: 44px; padding: 0 16px; border-radius: 99px; background: var(--quiet); font-weight: 600; }
 #sheet canvas { display: block; width: 100%; height: auto; }
+#sheet h1 { font-size: 26px; line-height: 1.15; margin: 8px 0 2px; }
+#sheet h1 + p { color: var(--soft); margin: 0 0 14px; }
+#chords { display: grid; gap: 10px 6px; }
+#key { color: var(--soft); font-size: 14px; margin: 12px 0 0; padding-bottom: 12px; border-bottom: 1px solid #e6eaea; }
+#key b { display: inline-block; width: 19px; border-radius: 50%; color: #fff; font-size: 13px; text-align: center; }
 nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; background: #fff; border-top: 1px solid #e6eaea; z-index: 2; }
 nav a { flex: 1; max-width: 210px; padding: 16px; text-align: center; text-decoration: none; color: var(--soft); }
 nav a[aria-current] { color: var(--ink); font-weight: 650; }
@@ -153,10 +158,10 @@ async function show() {
   try {
     const page = await (await openBook()).getPage(p), H = page.view[3];
     const items = (await page.getTextContent()).items.filter(i => i.str.trim())
-      .map(i => ({ t: i.str, x: i.transform[4], x2: i.transform[4] + i.width, y: H - i.transform[5] }));
+      .map(i => ({ t: i.str, x: i.transform[4], x2: i.transform[4] + i.width, y: H - i.transform[5], size: Math.abs(i.transform[3]) }));
     const legend = items.find(i => i.t.includes('no finger')), squash = s => s.replace(/\s/g, '');
     const matches = squash(items.map(i => i.t).join('')).includes(squash(song.t).slice(0, 12));
-    const parts = [];
+    const parts = [], chords = [];
     if (legend && matches) {
       const top = legend.y + 14, body = items.filter(i => i.y > top && i.y < 800);
       // The songbook uses 1, 2 or 3 equal columns, 24 points apart.
@@ -167,19 +172,47 @@ async function show() {
         if (starts.every(x => body.filter(i => Math.abs(i.x - x) < 1.6).length > 1) && !starts.slice(1).some(x => body.some(i => i.x < x - 2 && i.x2 > x + 2))) break;
       }
       if (n === 1) starts = [42];
-      parts.push([36, 28, 523, top - 28]);
+      // Each chord diagram is cut out on its own, so they can be shown large.
+      const names = items.filter(i => i.y < legend.y && i.size > 14 && i.size < 18 && song.set.includes(i.t.trim())).sort((a, b) => a.y - b.y || a.x - b.x);
+      if (names.length === song.set.length) {
+        const rows = [...new Set(names.map(i => Math.round(i.y)))], mid = i => (i.x + i.x2) / 2;
+        const gaps = names.slice(1).map((i, k) => mid(i) - mid(names[k])).filter(g => g > 0), half = Math.min(40, ...gaps.map(g => g / 2));
+        for (const i of names) {
+          const next = rows.find(y => y > i.y + 5);
+          chords.push(Object.assign([mid(i) - half, i.y - 14, half * 2, (next ? next - 17 : legend.y - 11) - i.y + 14], { chord: i.t.trim() }));
+        }
+      } else parts.push(Object.assign([36, 28, 523, top - 28], { whole: true }));
       starts.forEach((x, k) => {
         const end = starts[k + 1] ?? 600, col = body.filter(i => i.x > x - 3 && i.x < end - 3);
         if (col.length) parts.push([x - 6, top, Math.min(n > 1 ? starts[1] - starts[0] : 600, Math.max(200, ...col.map(i => i.x2 - x)) + 14), Math.max(...col.map(i => i.y)) - top + 10]);
       });
-    } else parts.push([0, 0, page.view[2], H]);
+    } else parts.push(Object.assign([0, 0, page.view[2], H], { whole: true }));
     const css = $('sheet').clientWidth, dpr = Math.min(3, devicePixelRatio || 1), out = [];
-    const widest = Math.max(...parts.slice(1).map(r => r[2]), 0);
-    for (const [k, [x, y, w, h]] of parts.entries()) {
-      const width = k && widest ? widest : w;                    // same text size in every column
-      const zoom = Math.min(css / width, k ? 2.2 : 9), scale = zoom * dpr, c = document.createElement('canvas');
+    const cut = async ([x, y, w, h], width, zoom) => {
+      const scale = zoom * dpr, c = document.createElement('canvas');
       c.width = Math.round(width * scale); c.height = Math.round(h * scale); c.style.width = width * zoom + 'px';
       await page.render({ canvas: c, viewport: page.getViewport({ scale, offsetX: -x * scale, offsetY: -y * scale }) }).promise;
+      return c;
+    };
+    if (chords.length) {
+      const by = el('p', `${song.a} · `), lv = el('b', song.l), grid = el('div', ''), key = el('p', '');
+      lv.style.color = `var(--${song.l})`; by.append(lv);
+      const per = 3, cell = Math.min(130, (css - 6 * (per - 1)) / per);
+      grid.id = 'chords'; grid.style.gridTemplateColumns = `repeat(${css > 500 ? 'auto-fill' : per}, ${cell}px)`;
+      for (const r of chords) {
+        const c = await cut(r, r[2], cell / r[2]);
+        if (shown !== p) return;
+        c.setAttribute('role', 'img'); c.setAttribute('aria-label', `${r.chord} chord`);
+        grid.append(c);
+      }
+      key.id = 'key';
+      key.innerHTML = '<b style="background:#1f6fd8">1</b> index &nbsp;<b style="background:#17834a">2</b> middle &nbsp;<b style="background:#cf6a00">3</b> ring &nbsp;<b style="background:#b52d86">4</b> little<br>× don’t play &nbsp; ○ play open';
+      out.push(el('h1', song.t), by, grid, key);
+    }
+    const columns = parts.filter(r => !r.whole), widest = Math.max(0, ...columns.map(r => r[2]));
+    for (const r of parts) {
+      const column = columns.includes(r), width = column ? widest : r[2];     // same text size in every column
+      const c = await cut(r, width, Math.min(css / width, column ? 2.2 : 9));
       if (shown !== p) return;
       out.push(c);
     }
