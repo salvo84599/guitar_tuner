@@ -36,6 +36,11 @@ li i { font-style: normal; font-size: 14px; font-weight: 600; }
 #song { background: #fff; min-height: 100vh; }
 #bar { position: sticky; top: 0; display: flex; align-items: center; gap: 8px; min-height: 52px; background: #fff; z-index: 1; }
 #bar button { min-height: 44px; padding: 0 16px; border-radius: 99px; background: var(--quiet); font-weight: 600; }
+#hide { margin-left: auto; }
+/* Floats over the words, so showing it never moves the page. */
+#strip { position: absolute; top: 100%; left: -16px; right: -16px; display: flex; justify-content: safe center; gap: 6px; padding: 2px 12px 8px; overflow-x: auto; scrollbar-width: none; background: #fff; box-shadow: 0 6px 10px -6px rgb(0 0 0 / .25); }
+#strip canvas { flex: 0 1 86px; min-width: 62px; width: 0; height: auto; align-self: flex-start; }
+.reading nav { display: none; }
 #sheet canvas { display: block; width: 100%; height: auto; }
 #sheet h1 { font-size: 26px; line-height: 1.15; margin: 8px 0 2px; }
 #sheet h1 + p { color: var(--soft); margin: 0 0 14px; }
@@ -64,7 +69,7 @@ nav a[aria-current] { color: var(--ink); font-weight: 650; }
     <button id="change" hidden>Use a different PDF</button>
   </div>
   <div id="song" hidden>
-    <div id="bar"><button id="back">← Songs</button></div>
+    <div id="bar"><button id="back">← Songs</button><button id="hide" hidden></button><div id="strip" aria-hidden="true" hidden></div></div>
     <div id="sheet" role="document"></div>
   </div>
 </main>
@@ -141,11 +146,57 @@ function draw() {
 }
 $('find').oninput = draw;
 
+/* ---------- Chords that stay in view while reading ---------- */
+let strip = [], marks = [], hideChords = false;     // strip: small diagrams; marks: where each chord sits in the words
+try { hideChords = localStorage.getItem('hideChords') === '1'; } catch {}
+function smallCopy(big, chord) {
+  // Same picture without the blank space underneath.
+  const px = big.getContext('2d').getImageData(0, 0, big.width, big.height).data;
+  let last = big.height - 1;
+  const blank = y => { for (let x = 0; x < big.width; x++) { const i = (y * big.width + x) * 4; if (px[i + 3] > 0 && px[i] + px[i + 1] + px[i + 2] < 700) return false; } return true; };
+  while (last > 0 && blank(last)) last--;
+  const c = document.createElement('canvas');
+  c.width = big.width; c.height = last + 3; c.dataset.chord = chord;
+  c.getContext('2d').drawImage(big, 0, 0);
+  return c;
+}
+function updateStrip() {
+  const grid = $('chords'), bar = $('bar').getBoundingClientRect().bottom;
+  const past = strip.length > 0 && grid && grid.getBoundingClientRect().bottom < bar + 30;
+  $('hide').hidden = !past;
+  $('hide').textContent = hideChords ? 'Show chords' : 'Hide chords';
+  $('strip').hidden = !past || hideChords;
+  if ($('strip').hidden || strip.length <= 4) { if (strip.length <= 4) strip.forEach(c => { c.hidden = false; }); return; }
+  // Many chords: show the ones used in the lines on screen now.
+  const top = bar + $('strip').offsetHeight - 24, found = [];
+  for (const m of marks) {
+    const b = m.canvas.getBoundingClientRect(), y = b.top + m.at * b.height;
+    if (y > top && y < innerHeight) found.push([Math.round(y / 6), m.x, m.chord]);
+  }
+  if (!found.length) return;
+  // More than fit: put them in playing order, so the next ones are always in view.
+  const next = [...new Set(found.sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(f => f[2]))], key = next.length > 5 ? next.join() : [...next].sort().join();
+  if (key === $('strip').dataset.key) return;
+  $('strip').dataset.key = key; $('strip').scrollLeft = 0;
+  strip.forEach(c => { const k = next.indexOf(c.dataset.chord); c.hidden = k < 0; c.style.order = next.length > 5 ? k : 0; });
+}
+let waiting = false;
+const queueStrip = () => { if (!waiting) { waiting = true; requestAnimationFrame(() => { waiting = false; if (!$('song').hidden) updateStrip(); }); } };
+addEventListener('scroll', queueStrip, { passive: true });
+addEventListener('resize', queueStrip);
+$('hide').onclick = () => {
+  hideChords = !hideChords;
+  try { localStorage.setItem('hideChords', hideChords ? '1' : '0'); } catch {}
+  updateStrip();
+};
+
 /* ---------- One song, its columns stacked to fit a phone ---------- */
 let listScroll = 0, wakeLock, shown = 0;
 async function show() {
   const p = +location.hash.slice(1), song = SONGS.find(s => s.p === p);
   shown = p;
+  document.body.classList.toggle('reading', !!song && !!bytes);
+  strip = []; marks = []; $('strip').replaceChildren(); $('strip').dataset.key = ''; $('strip').hidden = $('hide').hidden = true;
   if (!song) {
     if (!$('song').hidden) { $('song').hidden = true; $('list').hidden = false; scrollTo(0, listScroll); }
     wakeLock?.release().catch(() => {}); wakeLock = null;
@@ -158,10 +209,10 @@ async function show() {
   try {
     const page = await (await openBook()).getPage(p), H = page.view[3];
     const items = (await page.getTextContent()).items.filter(i => i.str.trim())
-      .map(i => ({ t: i.str, x: i.transform[4], x2: i.transform[4] + i.width, y: H - i.transform[5], size: Math.abs(i.transform[3]) }));
+      .map(i => ({ t: i.str, x: i.transform[4], x2: i.transform[4] + i.width, y: H - i.transform[5], size: Math.abs(i.transform[3]), font: i.fontName }));
     const legend = items.find(i => i.t.includes('no finger')), squash = s => s.replace(/\s/g, '');
     const matches = squash(items.map(i => i.t).join('')).includes(squash(song.t).slice(0, 12));
-    const parts = [], chords = [];
+    const parts = [], chords = [], small = [], places = [];
     if (legend && matches) {
       const top = legend.y + 14, body = items.filter(i => i.y > top && i.y < 800);
       // The songbook uses 1, 2 or 3 equal columns, 24 points apart.
@@ -184,7 +235,11 @@ async function show() {
       } else parts.push(Object.assign([36, 28, 523, top - 28], { whole: true }));
       starts.forEach((x, k) => {
         const end = starts[k + 1] ?? 600, col = body.filter(i => i.x > x - 3 && i.x < end - 3);
-        if (col.length) parts.push([x - 6, top, Math.min(n > 1 ? starts[1] - starts[0] : 600, Math.max(200, ...col.map(i => i.x2 - x)) + 14), Math.max(...col.map(i => i.y)) - top + 10]);
+        if (!col.length) return;
+        const height = Math.max(...col.map(i => i.y)) - top + 10;
+        // Chord names are in the same bold type as the names above the diagrams.
+        const over = names.length ? col.filter(i => i.font === names[0].font).flatMap(i => i.t.trim().split(/\s+/).filter(t => song.set.includes(t)).map(chord => ({ chord, x: i.x, at: (i.y - top) / height }))) : [];
+        parts.push(Object.assign([x - 6, top, Math.min(n > 1 ? starts[1] - starts[0] : 600, Math.max(200, ...col.map(i => i.x2 - x)) + 14), height], { over }));
       });
     } else parts.push(Object.assign([0, 0, page.view[2], H], { whole: true }));
     const css = $('sheet').clientWidth, dpr = Math.min(3, devicePixelRatio || 1), out = [];
@@ -203,7 +258,7 @@ async function show() {
         const c = await cut(r, r[2], cell / r[2]);
         if (shown !== p) return;
         c.setAttribute('role', 'img'); c.setAttribute('aria-label', `${r.chord} chord`);
-        grid.append(c);
+        grid.append(c); small.push(smallCopy(c, r.chord));
       }
       key.id = 'key';
       key.innerHTML = '<b style="background:#1f6fd8">1</b> index &nbsp;<b style="background:#17834a">2</b> middle &nbsp;<b style="background:#cf6a00">3</b> ring &nbsp;<b style="background:#b52d86">4</b> little<br>× don’t play &nbsp; ○ play open';
@@ -215,9 +270,11 @@ async function show() {
       const c = await cut(r, width, Math.min(css / width, column ? 2.2 : 9));
       if (shown !== p) return;
       out.push(c);
+      for (const m of r.over || []) places.push({ ...m, canvas: c });
     }
     $('sheet').setAttribute('aria-label', `${song.t}, ${song.a}`);
     $('sheet').replaceChildren(...(matches ? [] : [el('p', `Page ${p} of this PDF isn’t “${song.t}”. The song list may be from a different version of the songbook.`)]), ...out);
+    strip = small; marks = places; $('strip').replaceChildren(...strip); updateStrip();
     navigator.wakeLock?.request('screen').then(w => { if (shown === p) wakeLock = w; else w.release(); }).catch(() => {});
   } catch (e) { console.warn(e); if (shown === p) $('sheet').replaceChildren(el('p', 'This page couldn’t be opened. Go back and choose the songbook PDF again.')); }
 }
